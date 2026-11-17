@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { requireUser } from "@/lib/auth0";
 import { getMyOrders, type OrderStatus } from "@/lib/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +34,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 export default async function OrdersPage() {
-  await requireUser();
   const orders = await getMyOrders();
 
   if (orders.length === 0) {

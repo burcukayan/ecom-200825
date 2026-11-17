@@ -6,7 +6,6 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireUser } from "@/lib/auth0";
 import { getMyOrder } from "@/lib/orders";
 import {
   STATUS_LABEL,
@@ -30,7 +29,6 @@ export async function generateMetadata({
 }
 
 export default async function OrderPage({ params }: OrderPageProps) {
-  await requireUser();
   const { id } = await params;
   const order = await getMyOrder(id);
   if (!order) notFound();
