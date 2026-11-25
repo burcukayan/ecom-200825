@@ -31,20 +31,22 @@ const paidSession = {
   line_items: { data: [{ price: { id: 'price_1', unit_amount: 1000 }, quantity: 2, currency: 'eur' }] },
 }
 
-function sendCompletedEvent() {
+function sendEvent(type: string) {
   const payload = JSON.stringify({
     id: 'evt_1',
     object: 'event',
-    type: 'checkout.session.completed',
+    type,
     data: { object: { id: SESSION_ID } },
   })
   const signature = stripe.webhooks.generateTestHeaderString({ payload, secret: endpointSecret })
   return request
     .post('/webhook')
     .set('Content-Type', 'application/json')
-    .set('stripe-signature', signature)
+     .set('stripe-signature', signature)
     .send(payload)
 }
+
+const sendCompletedEvent = () => sendEvent('checkout.session.completed')
 
 beforeEach(() => {
   jest.resetAllMocks()
@@ -101,7 +103,7 @@ describe('POST /webhook checkout.session.completed', () => {
   })
 
   test('does nothing when an order already exists for the session', async () => {
-    prisma.order.findUnique.mockResolvedValue({ id: ORDER_ID })
+    prisma.order.findUnique.mockResolvedValue({ id: ORDER_ID, status: 'PAID' })
 
     const response = await sendCompletedEvent()
 
@@ -126,3 +128,84 @@ test('creates the user from the Stripe email when the user is missing', async ()
     )
   })
 
+  describe('POST /webhook with a reserved (PENDING) order', () => {
+  const pendingOrder = {
+    id: ORDER_ID,
+    status: 'PENDING',
+    orderItems: [
+      { productId: 'p1', quantity: 2 },
+      { productId: 'p2', quantity: 1 },
+    ],
+  }
+
+  test('marks the reserved order as paid without decreasing stock again', async () => {
+    prisma.order.findUnique
+      .mockResolvedValueOnce(pendingOrder)
+      .mockResolvedValueOnce({ id: ORDER_ID, status: 'PAID', email: 'buyer@test.local', user: { email: 'a@test.local' } })
+    prisma.order.updateMany.mockResolvedValue({ count: 1 })
+
+    const response = await sendCompletedEvent()
+
+    expect(response.status).toBe(200)
+    expect(prisma.order.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: ORDER_ID, status: 'PENDING' },
+        data: expect.objectContaining({ status: 'PAID', totalCents: 2000, email: 'buyer@test.local' }),
+      }),
+    )
+    expect(prisma.product.updateMany).not.toHaveBeenCalled()
+    expect(prisma.order.create).not.toHaveBeenCalled()
+    expect(emailService.sendOrderConfirmationEmail).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not send a second email when the event is delivered twice', async () => {
+    prisma.order.findUnique.mockResolvedValue(pendingOrder)
+    prisma.order.updateMany.mockResolvedValue({ count: 0 })
+
+    const response = await sendCompletedEvent()
+
+    expect(response.status).toBe(200)
+    expect(emailService.sendOrderConfirmationEmail).not.toHaveBeenCalled()
+  })
+
+  test.each(['checkout.session.expired', 'checkout.session.async_payment_failed'])(
+    '%s cancels the reserved order and restores stock',
+    async (type) => {
+      prisma.order.findUnique.mockResolvedValue(pendingOrder)
+      prisma.order.updateMany.mockResolvedValue({ count: 1 })
+
+      const response = await sendEvent(type)
+
+      expect(response.status).toBe(200)
+      expect(prisma.order.updateMany).toHaveBeenCalledWith({
+        where: { id: ORDER_ID, status: 'PENDING' },
+        data: { status: 'CANCELLED', cancelledAt: expect.any(Date) },
+      })
+      expect(prisma.product.updateMany).toHaveBeenCalledTimes(2)
+      expect(prisma.product.updateMany).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: { stock: { increment: 2 } },
+      })
+      expect(emailService.sendOrderCancelledEmail).not.toHaveBeenCalled()
+    },
+  )
+
+  test('does not restore stock twice when the expired event is delivered again', async () => {
+    prisma.order.findUnique.mockResolvedValue(pendingOrder)
+    prisma.order.updateMany.mockResolvedValue({ count: 0 })
+
+    const response = await sendEvent('checkout.session.expired')
+
+    expect(response.status).toBe(200)
+    expect(prisma.product.updateMany).not.toHaveBeenCalled()
+  })
+
+  test('ignores an expired session without a reserved order', async () => {
+    prisma.order.findUnique.mockResolvedValue(null)
+
+    const response = await sendEvent('checkout.session.expired')
+
+    expect(response.status).toBe(200)
+    expect(prisma.order.updateMany).not.toHaveBeenCalled()
+  })
+})

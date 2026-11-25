@@ -15,9 +15,9 @@ function toCurrency(value: string | null | undefined): Currency {
 }
 
 async function handleSuccessfulCheckout(sessionId: string) {
-  const existing = await prisma.order.findUnique({ where: { stripeSessionId: sessionId } })
-  if (existing) {
-    logger.info({ sessionId }, 'Order already exists for this session, skipping')
+   const existing = await prisma.order.findUnique({ where: { stripeSessionId: sessionId } })
+  if (existing && existing.status !== 'PENDING') {
+    logger.info({ sessionId, status: existing.status }, 'Order already processed for this session, skipping')
     return existing
   }
 
@@ -29,6 +29,8 @@ async function handleSuccessfulCheckout(sessionId: string) {
     logger.warn({ sessionId, status: session.payment_status }, 'Session not paid yet, skipping')
     return null
   }
+
+    if (existing) return confirmReservedOrder(existing.id, session)
 
   const auth0Id = session.client_reference_id
   if (!auth0Id) throw new Error(`Session ${sessionId} has no client_reference_id`)
@@ -123,6 +125,65 @@ async function createUserFromSession(auth0Id: string, session: Stripe.Checkout.S
   }
 }
 
+
+async function confirmReservedOrder(orderId: string, session: Stripe.Checkout.Session) {
+  const email = session.customer_details?.email
+  const result = await prisma.order.updateMany({
+    where: { id: orderId, status: 'PENDING' },
+    data: {
+      status: 'PAID',
+      totalCents: session.amount_total ?? 0,
+      shippingAddress: formatAddress(session.collected_information?.shipping_details?.address),
+      confirmationEmailSentAt: null,
+      ...(email ? { email } : {}),
+    },
+  })
+  if (result.count === 0) {
+    logger.info({ sessionId: session.id }, 'Reserved order already confirmed, skipping')
+    return null
+  }
+
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { orderItems: true, user: { select: { email: true } } },
+  })
+  if (order) void emailService.sendOrderConfirmationEmail(order, order.email ?? order.user.email)
+
+  logger.info({ orderId, sessionId: session.id }, 'Reserved order paid')
+  return order
+}
+
+
+async function releaseReservation(sessionId: string) {
+  const order = await prisma.order.findUnique({
+    where: { stripeSessionId: sessionId },
+    select: { id: true, status: true, orderItems: { select: { productId: true, quantity: true } } },
+  })
+  if (!order || order.status !== 'PENDING') {
+    logger.info({ sessionId, status: order?.status }, 'No reserved order to release, skipping')
+    return false
+  }
+
+  const released = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
+      where: { id: order.id, status: 'PENDING' },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
+    })
+    if (result.count === 0) return false 
+
+    for (const item of order.orderItems) {
+      await tx.product.updateMany({
+        where: { id: item.productId },
+        data: { stock: { increment: item.quantity } },
+      })
+    }
+    return true
+  })
+
+  if (released) logger.info({ orderId: order.id, sessionId }, 'Reservation released, stock restored')
+  return released
+}
+
 function formatAddress(address: Stripe.Address | null | undefined): string | null {
   if (!address) return null
   return [address.line1, address.line2, address.postal_code, address.city, address.state, address.country]
@@ -130,4 +191,4 @@ function formatAddress(address: Stripe.Address | null | undefined): string | nul
     .join(', ')
 }
 
-export default { handleSuccessfulCheckout }
+export default { handleSuccessfulCheckout, releaseReservation }
