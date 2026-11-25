@@ -55,14 +55,27 @@ const updateStatusSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('COMPLETED') }),
 ])
 
-export const listOrders = async (_req: Request, res: Response, next: NextFunction) => {
+const listOrdersQuerySchema = z.object({
+  cursor: z.string().refine(isObjectId, 'Invalid cursor.').optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+})
+
+export const listOrders = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const orders = await prisma.order.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 100,
+    const { cursor, limit } = listOrdersQuerySchema.parse(req.query)
+
+    const rows = await prisma.order.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       select: adminOrderSelect,
     })
-    res.status(200).json(orders)
+
+    const hasMore = rows.length > limit
+    const orders = hasMore ? rows.slice(0, limit) : rows
+    const nextCursor = hasMore ? orders[orders.length - 1].id : null
+
+    res.status(200).json({ orders, nextCursor })
   } catch (error) {
     next(error)
   }

@@ -65,8 +65,16 @@ export type AdminOrder = Omit<Order, "orderItems"> & {
   orderItems: Omit<OrderItem, "productId" | "product">[];
 };
 
-export async function getAdminOrders(): Promise<AdminOrder[]> {
-  const res = await backendFetch("/v1/admin/orders");
+export type AdminOrdersPage = {
+  orders: AdminOrder[];
+  nextCursor: string | null;
+};
+
+export async function getAdminOrders(
+  cursor?: string,
+): Promise<AdminOrdersPage> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  const res = await backendFetch(`/v1/admin/orders${query}`);
   if (!res.ok) throw new Error(`Could not load orders (status ${res.status})`);
-  return (await res.json()) as AdminOrder[];
+  return (await res.json()) as AdminOrdersPage;
 }

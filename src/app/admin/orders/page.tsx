@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
@@ -52,8 +54,20 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Istanbul",
 });
 
-export default async function AdminOrdersPage() {
-  const orders = await getAdminOrders();
+type AdminOrdersPageProps = {
+  searchParams: Promise<{ cursor?: string | string[] }>;
+};
+
+export default async function AdminOrdersPage({
+  searchParams,
+}: AdminOrdersPageProps) {
+  const { cursor: rawCursor } = await searchParams;
+  const cursor =
+    typeof rawCursor === "string" && /^[a-f\d]{24}$/i.test(rawCursor)
+      ? rawCursor
+      : undefined;
+
+  const { orders, nextCursor } = await getAdminOrders(cursor);
 
   return (
     <main className="space-y-6 p-6">
@@ -65,9 +79,11 @@ export default async function AdminOrdersPage() {
       {orders.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>No orders yet</CardTitle>
+            <CardTitle>{cursor ? "No more orders" : "No orders yet"}</CardTitle>
             <CardDescription>
-              Orders will appear here after a successful checkout.
+              {cursor
+                ? "There are no orders on this page."
+                : "Orders will appear here after a successful checkout."}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -135,6 +151,26 @@ export default async function AdminOrdersPage() {
           </Table>
         </div>
       )}
+
+      {cursor || nextCursor ? (
+        <nav
+          aria-label="Orders pagination"
+          className="flex items-center justify-between gap-2"
+        >
+          {cursor ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin/orders">First page</Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+          {nextCursor ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/orders?cursor=${nextCursor}`}>Next page</Link>
+            </Button>
+          ) : null}
+        </nav>
+      ) : null}
     </main>
   );
 }
