@@ -5,6 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPrice } from "@/types/currency";
+import {
+  CardMeta,
+  EmphasizedText,
+  Heading,
+  PageDescription,
+  Price,
+} from "@/components/ui/typography";
 
 export const metadata = { title: "My Orders" };
 
@@ -39,8 +46,10 @@ export default async function OrdersPage() {
   if (orders.length === 0) {
     return (
       <div className="mx-auto max-w-3xl p-6 text-center">
-        <h1 className="mb-4 text-2xl font-bold">My Orders</h1>
-        <p className="mb-6 text-muted-foreground">You have no orders yet.</p>
+        <Heading className="mb-4 text-2xl font-bold">My Orders</Heading>
+        <PageDescription className="mb-6">
+          You have no orders yet.
+        </PageDescription>
         <Button asChild>
           <Link href="/">Start shopping</Link>
         </Button>
@@ -50,7 +59,7 @@ export default async function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-6 text-2xl font-bold">My Orders</h1>
+      <Heading className="mb-6 text-2xl font-bold">My Orders</Heading>
 
       <div className="flex flex-col gap-4">
         {orders.map((order) => (
@@ -60,9 +69,9 @@ export default async function OrdersPage() {
                 <CardTitle className="text-base">
                   Order #{order.id.slice(-8).toUpperCase()}
                 </CardTitle>
-                <p className="text-sm text-muted-foreground">
+                <CardMeta>
                   {dateFormatter.format(new Date(order.createdAt))}
-                </p>
+                </CardMeta>
               </div>
               <Badge variant={STATUS_VARIANT[order.status]}>
                 {STATUS_LABEL[order.status]}
@@ -86,18 +95,18 @@ export default async function OrdersPage() {
                       <div className="h-14 w-14 rounded-md bg-muted" />
                     )}
                     <div className="flex-1">
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">
+                      <EmphasizedText>{item.name}</EmphasizedText>
+                      <CardMeta>
                         {item.quantity} ×{" "}
                         {formatPrice(item.priceCents, item.currency)}
-                      </p>
+                      </CardMeta>
                     </div>
-                    <p className="font-medium">
+                    <Price>
                       {formatPrice(
                         item.priceCents * item.quantity,
                         item.currency,
                       )}
-                    </p>
+                    </Price>
                   </div>
                 );
               })}

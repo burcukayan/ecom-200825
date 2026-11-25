@@ -15,6 +15,12 @@ import {
 } from "@/components/ui/table";
 import { getAdminOrders, type OrderStatus } from "@/lib/orders";
 import { formatPrice } from "@/types/currency";
+import {
+  CardMeta,
+  EmphasizedText,
+  Heading,
+  PageDescription,
+} from "@/components/ui/typography";
 import { OrderStatusButton } from "./order-status-button";
 
 export const metadata = {
@@ -52,12 +58,8 @@ export default async function AdminOrdersPage() {
   return (
     <main className="space-y-6 p-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Orders
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          View and manage customer orders.
-        </p>
+        <Heading>Orders</Heading>
+        <PageDescription>View and manage customer orders.</PageDescription>
       </div>
 
       {orders.length === 0 ? (
@@ -93,10 +95,8 @@ export default async function AdminOrdersPage() {
                     {dateFormatter.format(new Date(order.createdAt))}
                   </TableCell>
                   <TableCell>
-                    <p className="font-medium">{order.user.name ?? "—"}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {order.user.email}
-                    </p>
+                    <EmphasizedText>{order.user.name ?? "—"}</EmphasizedText>
+                    <CardMeta className="text-xs">{order.user.email}</CardMeta>
                   </TableCell>
                   <TableCell>
                     <ul className="space-y-0.5 text-sm">

@@ -14,6 +14,13 @@ import {
   shortOrderId,
 } from "@/lib/order-status";
 import { formatPrice } from "@/types/currency";
+import {
+  CardMeta,
+  EmphasizedText,
+  Heading,
+  PageDescription,
+  Price,
+} from "@/components/ui/typography";
 import { CancelOrderButton } from "./cancel-order-button";
 import { OrderTimeline } from "./order-timeline";
 
@@ -47,12 +54,10 @@ export default async function OrderPage({ params }: OrderPageProps) {
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Order #{shortOrderId(order.id)}
-          </h1>
-          <p className="text-sm text-muted-foreground">
+          <Heading>Order #{shortOrderId(order.id)}</Heading>
+          <PageDescription>
             Placed on {formatOrderDate(order.createdAt)}
-          </p>
+          </PageDescription>
         </div>
         <Badge variant={STATUS_VARIANT[order.status]}>
           {STATUS_LABEL[order.status]}
@@ -93,19 +98,19 @@ export default async function OrderPage({ params }: OrderPageProps) {
                         {item.name}
                       </Link>
                     ) : (
-                      <p className="font-medium">{item.name}</p>
+                      <EmphasizedText>{item.name}</EmphasizedText>
                     )}
-                    <p className="text-sm text-muted-foreground">
+                    <CardMeta>
                       {item.quantity} ×{" "}
                       {formatPrice(item.priceCents, item.currency)}
-                    </p>
+                    </CardMeta>
                   </div>
-                  <p className="font-medium">
+                  <Price>
                     {formatPrice(
                       item.priceCents * item.quantity,
                       item.currency,
                     )}
-                  </p>
+                  </Price>
                 </div>
               );
             })}
@@ -133,15 +138,15 @@ export default async function OrderPage({ params }: OrderPageProps) {
             </CardHeader>
             <CardContent className="flex flex-col gap-4 text-sm">
               <div>
-                <p className="font-medium">Shipping address</p>
-                <p className="text-muted-foreground">
+                <EmphasizedText>Shipping address</EmphasizedText>
+                <PageDescription>
                   {order.shippingAddress ?? "—"}
-                </p>
+                </PageDescription>
               </div>
               {order.trackingNumber ? (
                 <div>
-                  <p className="font-medium">Shipment</p>
-                  <p className="text-muted-foreground">{order.carrier}</p>
+                  <EmphasizedText>Shipment</EmphasizedText>
+                  <PageDescription>{order.carrier}</PageDescription>
                   <p className="font-mono select-all break-all">
                     {order.trackingNumber}
                   </p>
