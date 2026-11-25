@@ -45,6 +45,22 @@ async function applyCancellation(order: CancellableOrder, refundId: string | nul
   if (cancelled) void emailService.sendOrderCancelledEmail(order.id)
 }
 
+
+async function refundCheckoutSession(
+  stripeSessionId: string,
+  options: { idempotencyKey: string; metadata: Record<string, string> },
+) {
+  const session = await stripe.checkout.sessions.retrieve(stripeSessionId)
+  const paymentIntentId =
+    typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id
+  if (!paymentIntentId) throw new Error(`Session ${stripeSessionId} has no payment_intent`)
+
+  return stripe.refunds.create(
+    { payment_intent: paymentIntentId, reason: 'requested_by_customer', metadata: options.metadata },
+    { idempotencyKey: options.idempotencyKey },
+  )
+}
+
 async function cancelAndRefund(orderId: string) {
   const order = await prisma.order.findUnique({ where: { id: orderId }, select: cancellableOrderSelect })
 
@@ -53,15 +69,10 @@ async function cancelAndRefund(orderId: string) {
     throw new OrderNotCancellableError(`Only paid orders can be cancelled (current status: ${order.status}).`)
   }
 
-  const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId)
-  const paymentIntentId =
-    typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id
-  if (!paymentIntentId) throw new Error(`Session ${order.stripeSessionId} has no payment_intent`)
-
-  const refund = await stripe.refunds.create(
-    { payment_intent: paymentIntentId, reason: 'requested_by_customer', metadata: { orderId: order.id } },
-    { idempotencyKey: `refund-order-${order.id}` },
-  )
+  const refund = await refundCheckoutSession(order.stripeSessionId, {
+    idempotencyKey: `refund-order-${order.id}`,
+    metadata: { orderId: order.id },
+  })
 
   await applyCancellation(order, refund.id)
   logger.info({ orderId: order.id, refundId: refund.id, refundStatus: refund.status }, 'Order cancelled and refunded')
@@ -106,4 +117,4 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
   )
 }
 
-export default { cancelAndRefund, handleChargeRefunded }
+export default { cancelAndRefund, handleChargeRefunded, refundCheckoutSession }

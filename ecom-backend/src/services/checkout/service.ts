@@ -3,6 +3,7 @@ import { prisma } from '../../common/prisma'
 import { stripe } from '../../common/stripe'
 import logger from '../../common/logger'
 import emailService from '../email/service'
+import orderService from '../orders/service'
 import { Currency } from '../../../prisma/generated/prisma/client'
 
 class OutOfStockError extends Error {}
@@ -57,6 +58,16 @@ async function handleSuccessfulCheckout(sessionId: string) {
     }
   })
 
+  const orderData = {
+    userId: user.id,
+    stripeSessionId: session.id,
+    totalCents: session.amount_total ?? 0,
+    currency: toCurrency(session.currency),
+    email: session.customer_details?.email ?? user.email,
+    shippingAddress: formatAddress(session.collected_information?.shipping_details?.address),
+    orderItems: { create: items },
+  }
+
   try {
     const order = await prisma.$transaction(async (tx) => {
       for (const item of items) {
@@ -68,16 +79,7 @@ async function handleSuccessfulCheckout(sessionId: string) {
       }
 
       return tx.order.create({
-        data: {
-          userId: user.id,
-          stripeSessionId: session.id,
-          status: 'PAID',
-          totalCents: session.amount_total ?? 0,
-          currency: toCurrency(session.currency),
-          email: session.customer_details?.email ?? user.email,
-          shippingAddress: formatAddress(session.collected_information?.shipping_details?.address),
-          orderItems: { create: items },
-        },
+        data: { ...orderData, status: 'PAID' },
         include: { orderItems: true },
       })
     })
@@ -86,10 +88,24 @@ async function handleSuccessfulCheckout(sessionId: string) {
 
     return order
   } catch (err) {
-    if (err instanceof OutOfStockError) {
-      logger.error({ sessionId, productId: err.message }, 'Out of stock after payment, refund needed')
-    }
-    throw err
+    if (!(err instanceof OutOfStockError)) throw err
+
+    logger.warn({ sessionId, productId: err.message }, 'Out of stock after payment, refunding')
+
+    const refund = await orderService.refundCheckoutSession(session.id, {
+      idempotencyKey: `refund-out-of-stock-${session.id}`,
+      metadata: { stripeSessionId: session.id, reason: 'out_of_stock' },
+    })
+
+    const cancelledOrder = await prisma.order.create({
+      data: { ...orderData, status: 'CANCELLED', stripeRefundId: refund.id, cancelledAt: new Date() },
+      include: { orderItems: true },
+    })
+
+    void emailService.sendOrderCancelledEmail(cancelledOrder.id)
+    logger.info({ orderId: cancelledOrder.id, refundId: refund.id }, 'Out-of-stock order cancelled and refunded')
+
+    return cancelledOrder
   }
 }
 
