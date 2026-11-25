@@ -110,3 +110,19 @@ describe('POST /webhook checkout.session.completed', () => {
     expect(stripe.refunds.create).not.toHaveBeenCalled()
   })
 })
+
+test('creates the user from the Stripe email when the user is missing', async () => {
+    prisma.user.findUnique.mockResolvedValue(null)
+    prisma.user.create.mockResolvedValue({ id: 'u2', email: 'buyer@test.local' })
+    prisma.product.updateMany.mockResolvedValue({ count: 1 })
+    prisma.order.create.mockResolvedValue({ id: ORDER_ID, status: 'PAID', email: 'buyer@test.local' })
+
+    const response = await sendCompletedEvent()
+
+    expect(response.status).toBe(200)
+    expect(prisma.user.create).toHaveBeenCalledWith({ data: { auth0Id: 'auth0|user1', email: 'buyer@test.local' } })
+    expect(prisma.order.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ userId: 'u2', status: 'PAID' }) }),
+    )
+  })
+

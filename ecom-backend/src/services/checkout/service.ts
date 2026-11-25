@@ -4,7 +4,7 @@ import { stripe } from '../../common/stripe'
 import logger from '../../common/logger'
 import emailService from '../email/service'
 import orderService from '../orders/service'
-import { Currency } from '../../../prisma/generated/prisma/client'
+import { Currency, Prisma } from '../../../prisma/generated/prisma/client'
 
 class OutOfStockError extends Error {}
 
@@ -33,8 +33,7 @@ async function handleSuccessfulCheckout(sessionId: string) {
   const auth0Id = session.client_reference_id
   if (!auth0Id) throw new Error(`Session ${sessionId} has no client_reference_id`)
 
-  const user = await prisma.user.findUnique({ where: { auth0Id } })
-  if (!user) throw new Error(`No user found for auth0Id ${auth0Id}`)
+  const user = (await prisma.user.findUnique({ where: { auth0Id } })) ?? (await createUserFromSession(auth0Id, session))
 
   const lineItems = session.line_items?.data ?? []
   const priceIds = lineItems
@@ -106,6 +105,21 @@ async function handleSuccessfulCheckout(sessionId: string) {
     logger.info({ orderId: cancelledOrder.id, refundId: refund.id }, 'Out-of-stock order cancelled and refunded')
 
     return cancelledOrder
+  }
+}
+
+async function createUserFromSession(auth0Id: string, session: Stripe.Checkout.Session) {
+  const email = session.customer_details?.email ?? session.customer_email
+  if (!email) throw new Error(`Session ${session.id} has no email to create user ${auth0Id}`)
+
+  logger.warn({ auth0Id, sessionId: session.id }, 'User not found for paid checkout, creating from Stripe email')
+  try {
+    return await prisma.user.create({ data: { auth0Id, email } })
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      return prisma.user.findUniqueOrThrow({ where: { auth0Id } })
+    }
+    throw err
   }
 }
 

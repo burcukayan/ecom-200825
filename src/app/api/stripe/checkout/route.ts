@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth0";
+import { getDbUser } from "@/lib/backend";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 
@@ -26,6 +27,16 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { error: "Please log in to checkout." },
       { status: 401 },
+    );
+  }
+
+  const dbUser = await getDbUser();
+  if (!dbUser) {
+    return NextResponse.json(
+      {
+        error: "Could not prepare your account for checkout. Please try again.",
+      },
+      { status: 503 },
     );
   }
 
