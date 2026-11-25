@@ -112,6 +112,8 @@ export const OrderScalarFieldEnum = {
   completedAt: 'completedAt',
   carrier: 'carrier',
   trackingNumber: 'trackingNumber',
+  confirmationEmailSentAt: 'confirmationEmailSentAt',
+  confirmationEmailError: 'confirmationEmailError',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

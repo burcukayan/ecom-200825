@@ -78,7 +78,7 @@ async function handleSuccessfulCheckout(sessionId: string) {
       }
 
       return tx.order.create({
-        data: { ...orderData, status: 'PAID' },
+        data: { ...orderData, status: 'PAID', confirmationEmailSentAt: null },
         include: { orderItems: true },
       })
     })

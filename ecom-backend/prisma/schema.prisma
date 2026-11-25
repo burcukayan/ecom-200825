@@ -86,7 +86,9 @@ model Order {
   shippedAt       DateTime?
   completedAt     DateTime?
   carrier         String? 
-  trackingNumber  String? 
+    trackingNumber  String? 
+  confirmationEmailSentAt DateTime? // null: onay e-postası henüz gönderilemedi (tekrar denenecek)
+  confirmationEmailError  String? // son başarısız denemenin hatası
   orderItems      OrderItem[]
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt

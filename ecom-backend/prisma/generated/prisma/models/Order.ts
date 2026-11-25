@@ -49,6 +49,8 @@ export type OrderMinAggregateOutputType = {
   completedAt: Date | null
   carrier: string | null
   trackingNumber: string | null
+  confirmationEmailSentAt: Date | null
+  confirmationEmailError: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -68,6 +70,8 @@ export type OrderMaxAggregateOutputType = {
   completedAt: Date | null
   carrier: string | null
   trackingNumber: string | null
+  confirmationEmailSentAt: Date | null
+  confirmationEmailError: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -87,6 +91,8 @@ export type OrderCountAggregateOutputType = {
   completedAt: number
   carrier: number
   trackingNumber: number
+  confirmationEmailSentAt: number
+  confirmationEmailError: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -116,6 +122,8 @@ export type OrderMinAggregateInputType = {
   completedAt?: true
   carrier?: true
   trackingNumber?: true
+  confirmationEmailSentAt?: true
+  confirmationEmailError?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -135,6 +143,8 @@ export type OrderMaxAggregateInputType = {
   completedAt?: true
   carrier?: true
   trackingNumber?: true
+  confirmationEmailSentAt?: true
+  confirmationEmailError?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -154,6 +164,8 @@ export type OrderCountAggregateInputType = {
   completedAt?: true
   carrier?: true
   trackingNumber?: true
+  confirmationEmailSentAt?: true
+  confirmationEmailError?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -260,6 +272,8 @@ export type OrderGroupByOutputType = {
   completedAt: Date | null
   carrier: string | null
   trackingNumber: string | null
+  confirmationEmailSentAt: Date | null
+  confirmationEmailError: string | null
   createdAt: Date
   updatedAt: Date
   _count: OrderCountAggregateOutputType | null
@@ -302,6 +316,8 @@ export type OrderWhereInput = {
   completedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   carrier?: Prisma.StringNullableFilter<"Order"> | string | null
   trackingNumber?: Prisma.StringNullableFilter<"Order"> | string | null
+  confirmationEmailSentAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  confirmationEmailError?: Prisma.StringNullableFilter<"Order"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -323,6 +339,8 @@ export type OrderOrderByWithRelationInput = {
   completedAt?: Prisma.SortOrder
   carrier?: Prisma.SortOrder
   trackingNumber?: Prisma.SortOrder
+  confirmationEmailSentAt?: Prisma.SortOrder
+  confirmationEmailError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -347,6 +365,8 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   completedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   carrier?: Prisma.StringNullableFilter<"Order"> | string | null
   trackingNumber?: Prisma.StringNullableFilter<"Order"> | string | null
+  confirmationEmailSentAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  confirmationEmailError?: Prisma.StringNullableFilter<"Order"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -368,6 +388,8 @@ export type OrderOrderByWithAggregationInput = {
   completedAt?: Prisma.SortOrder
   carrier?: Prisma.SortOrder
   trackingNumber?: Prisma.SortOrder
+  confirmationEmailSentAt?: Prisma.SortOrder
+  confirmationEmailError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.OrderCountOrderByAggregateInput
@@ -395,6 +417,8 @@ export type OrderScalarWhereWithAggregatesInput = {
   completedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
   carrier?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   trackingNumber?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
+  confirmationEmailSentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+  confirmationEmailError?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
 }
@@ -413,6 +437,8 @@ export type OrderCreateInput = {
   completedAt?: Date | string | null
   carrier?: string | null
   trackingNumber?: string | null
+  confirmationEmailSentAt?: Date | string | null
+  confirmationEmailError?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
@@ -434,6 +460,8 @@ export type OrderUncheckedCreateInput = {
   completedAt?: Date | string | null
   carrier?: string | null
   trackingNumber?: string | null
+  confirmationEmailSentAt?: Date | string | null
+  confirmationEmailError?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orderItems?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -452,6 +480,8 @@ export type OrderUpdateInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
@@ -472,6 +502,8 @@ export type OrderUncheckedUpdateInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orderItems?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -492,6 +524,8 @@ export type OrderCreateManyInput = {
   completedAt?: Date | string | null
   carrier?: string | null
   trackingNumber?: string | null
+  confirmationEmailSentAt?: Date | string | null
+  confirmationEmailError?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -509,6 +543,8 @@ export type OrderUpdateManyMutationInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -527,6 +563,8 @@ export type OrderUncheckedUpdateManyInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -556,6 +594,8 @@ export type OrderCountOrderByAggregateInput = {
   completedAt?: Prisma.SortOrder
   carrier?: Prisma.SortOrder
   trackingNumber?: Prisma.SortOrder
+  confirmationEmailSentAt?: Prisma.SortOrder
+  confirmationEmailError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -579,6 +619,8 @@ export type OrderMaxOrderByAggregateInput = {
   completedAt?: Prisma.SortOrder
   carrier?: Prisma.SortOrder
   trackingNumber?: Prisma.SortOrder
+  confirmationEmailSentAt?: Prisma.SortOrder
+  confirmationEmailError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -598,6 +640,8 @@ export type OrderMinOrderByAggregateInput = {
   completedAt?: Prisma.SortOrder
   carrier?: Prisma.SortOrder
   trackingNumber?: Prisma.SortOrder
+  confirmationEmailSentAt?: Prisma.SortOrder
+  confirmationEmailError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -690,6 +734,8 @@ export type OrderCreateWithoutUserInput = {
   completedAt?: Date | string | null
   carrier?: string | null
   trackingNumber?: string | null
+  confirmationEmailSentAt?: Date | string | null
+  confirmationEmailError?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orderItems?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
@@ -709,6 +755,8 @@ export type OrderUncheckedCreateWithoutUserInput = {
   completedAt?: Date | string | null
   carrier?: string | null
   trackingNumber?: string | null
+  confirmationEmailSentAt?: Date | string | null
+  confirmationEmailError?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orderItems?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -757,6 +805,8 @@ export type OrderScalarWhereInput = {
   completedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   carrier?: Prisma.StringNullableFilter<"Order"> | string | null
   trackingNumber?: Prisma.StringNullableFilter<"Order"> | string | null
+  confirmationEmailSentAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  confirmationEmailError?: Prisma.StringNullableFilter<"Order"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
 }
@@ -775,6 +825,8 @@ export type OrderCreateWithoutOrderItemsInput = {
   completedAt?: Date | string | null
   carrier?: string | null
   trackingNumber?: string | null
+  confirmationEmailSentAt?: Date | string | null
+  confirmationEmailError?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
@@ -795,6 +847,8 @@ export type OrderUncheckedCreateWithoutOrderItemsInput = {
   completedAt?: Date | string | null
   carrier?: string | null
   trackingNumber?: string | null
+  confirmationEmailSentAt?: Date | string | null
+  confirmationEmailError?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -828,6 +882,8 @@ export type OrderUpdateWithoutOrderItemsInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
@@ -847,6 +903,8 @@ export type OrderUncheckedUpdateWithoutOrderItemsInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -865,6 +923,8 @@ export type OrderCreateManyUserInput = {
   completedAt?: Date | string | null
   carrier?: string | null
   trackingNumber?: string | null
+  confirmationEmailSentAt?: Date | string | null
+  confirmationEmailError?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -882,6 +942,8 @@ export type OrderUpdateWithoutUserInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orderItems?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
@@ -900,6 +962,8 @@ export type OrderUncheckedUpdateWithoutUserInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orderItems?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -918,6 +982,8 @@ export type OrderUncheckedUpdateManyWithoutUserInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   carrier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trackingNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  confirmationEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmationEmailError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -968,6 +1034,8 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   completedAt?: boolean
   carrier?: boolean
   trackingNumber?: boolean
+  confirmationEmailSentAt?: boolean
+  confirmationEmailError?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -992,11 +1060,13 @@ export type OrderSelectScalar = {
   completedAt?: boolean
   carrier?: boolean
   trackingNumber?: boolean
+  confirmationEmailSentAt?: boolean
+  confirmationEmailError?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "stripeSessionId" | "status" | "totalCents" | "currency" | "email" | "shippingAddress" | "stripeRefundId" | "cancelledAt" | "shippedAt" | "completedAt" | "carrier" | "trackingNumber" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "stripeSessionId" | "status" | "totalCents" | "currency" | "email" | "shippingAddress" | "stripeRefundId" | "cancelledAt" | "shippedAt" | "completedAt" | "carrier" | "trackingNumber" | "confirmationEmailSentAt" | "confirmationEmailError" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   orderItems?: boolean | Prisma.Order$orderItemsArgs<ExtArgs>
@@ -1024,6 +1094,8 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     completedAt: Date | null
     carrier: string | null
     trackingNumber: string | null
+    confirmationEmailSentAt: Date | null
+    confirmationEmailError: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["order"]>
@@ -1434,6 +1506,8 @@ export interface OrderFieldRefs {
   readonly completedAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly carrier: Prisma.FieldRef<"Order", 'String'>
   readonly trackingNumber: Prisma.FieldRef<"Order", 'String'>
+  readonly confirmationEmailSentAt: Prisma.FieldRef<"Order", 'DateTime'>
+  readonly confirmationEmailError: Prisma.FieldRef<"Order", 'String'>
   readonly createdAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Order", 'DateTime'>
 }
