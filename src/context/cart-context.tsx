@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
 } from "react";
@@ -36,6 +37,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const CART_EVENT = "cart-change";
 const MAX_QUANTITY = 20;
+const GUEST_STORAGE_KEY = "cart_guest";
 
 function subscribe(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -56,6 +58,31 @@ function parseCart(raw: string | null): CartItem[] {
   }
 }
 
+function mergeCarts(
+  userCart: CartItem[],
+  guestCart: CartItem[],
+): CartItem[] | null {
+  const currency = userCart[0]?.currency ?? guestCart[0]?.currency;
+  if (guestCart.some((item) => item.currency !== currency)) return null;
+
+  const merged = userCart.map((item) => ({ ...item }));
+  for (const guestItem of guestCart) {
+    const existing = merged.find((item) => item.id === guestItem.id);
+    if (existing) {
+      existing.quantity = Math.min(
+        existing.quantity + guestItem.quantity,
+        MAX_QUANTITY,
+      );
+    } else {
+      merged.push({
+        ...guestItem,
+        quantity: Math.min(guestItem.quantity, MAX_QUANTITY),
+      });
+    }
+  }
+  return merged;
+}
+
 export function CartProvider({
   children,
   userId = "guest",
@@ -72,6 +99,23 @@ export function CartProvider({
   );
   const isHydrated = raw !== null;
   const cart = useMemo(() => parseCart(raw), [raw]);
+
+  useEffect(() => {
+    if (userId === "guest") return;
+
+    const guestCart = parseCart(localStorage.getItem(GUEST_STORAGE_KEY));
+    if (guestCart.length === 0) return;
+
+    const merged = mergeCarts(
+      parseCart(localStorage.getItem(storageKey)),
+      guestCart,
+    );
+    if (!merged) return;
+
+    localStorage.setItem(storageKey, JSON.stringify(merged));
+    localStorage.removeItem(GUEST_STORAGE_KEY);
+    window.dispatchEvent(new Event(CART_EVENT));
+  }, [userId, storageKey]);
 
   const write = useCallback(
     (updater: (prev: CartItem[]) => CartItem[]) => {
