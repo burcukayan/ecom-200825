@@ -9,7 +9,7 @@ export async function proxy(request: NextRequest) {
 
   const session = await auth0.getSession(request);
   if (session) {
-         try {
+    try {
       await auth0.getAccessToken(request, authResponse);
     } catch (error) {
       if (!(error instanceof AccessTokenError)) {
