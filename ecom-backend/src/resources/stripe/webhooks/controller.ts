@@ -26,7 +26,7 @@ async function receiveUpdates(req: Request, res: Response) {
       case 'checkout.session.async_payment_succeeded':
         await checkoutService.handleSuccessfulCheckout(event.data.object.id)
         break
-            case 'checkout.session.expired':
+      case 'checkout.session.expired':
       case 'checkout.session.async_payment_failed':
         await checkoutService.releaseReservation(event.data.object.id)
         break

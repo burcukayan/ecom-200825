@@ -42,7 +42,7 @@ function sendEvent(type: string) {
   return request
     .post('/webhook')
     .set('Content-Type', 'application/json')
-     .set('stripe-signature', signature)
+    .set('stripe-signature', signature)
     .send(payload)
 }
 
@@ -114,21 +114,21 @@ describe('POST /webhook checkout.session.completed', () => {
 })
 
 test('creates the user from the Stripe email when the user is missing', async () => {
-    prisma.user.findUnique.mockResolvedValue(null)
-    prisma.user.create.mockResolvedValue({ id: 'u2', email: 'buyer@test.local' })
-    prisma.product.updateMany.mockResolvedValue({ count: 1 })
-    prisma.order.create.mockResolvedValue({ id: ORDER_ID, status: 'PAID', email: 'buyer@test.local' })
+  prisma.user.findUnique.mockResolvedValue(null)
+  prisma.user.create.mockResolvedValue({ id: 'u2', email: 'buyer@test.local' })
+  prisma.product.updateMany.mockResolvedValue({ count: 1 })
+  prisma.order.create.mockResolvedValue({ id: ORDER_ID, status: 'PAID', email: 'buyer@test.local' })
 
-    const response = await sendCompletedEvent()
+  const response = await sendCompletedEvent()
 
-    expect(response.status).toBe(200)
-    expect(prisma.user.create).toHaveBeenCalledWith({ data: { auth0Id: 'auth0|user1', email: 'buyer@test.local' } })
-    expect(prisma.order.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ userId: 'u2', status: 'PAID' }) }),
-    )
-  })
+  expect(response.status).toBe(200)
+  expect(prisma.user.create).toHaveBeenCalledWith({ data: { auth0Id: 'auth0|user1', email: 'buyer@test.local' } })
+  expect(prisma.order.create).toHaveBeenCalledWith(
+    expect.objectContaining({ data: expect.objectContaining({ userId: 'u2', status: 'PAID' }) }),
+  )
+})
 
-  describe('POST /webhook with a reserved (PENDING) order', () => {
+describe('POST /webhook with a reserved (PENDING) order', () => {
   const pendingOrder = {
     id: ORDER_ID,
     status: 'PENDING',
@@ -139,9 +139,12 @@ test('creates the user from the Stripe email when the user is missing', async ()
   }
 
   test('marks the reserved order as paid without decreasing stock again', async () => {
-    prisma.order.findUnique
-      .mockResolvedValueOnce(pendingOrder)
-      .mockResolvedValueOnce({ id: ORDER_ID, status: 'PAID', email: 'buyer@test.local', user: { email: 'a@test.local' } })
+    prisma.order.findUnique.mockResolvedValueOnce(pendingOrder).mockResolvedValueOnce({
+      id: ORDER_ID,
+      status: 'PAID',
+      email: 'buyer@test.local',
+      user: { email: 'a@test.local' },
+    })
     prisma.order.updateMany.mockResolvedValue({ count: 1 })
 
     const response = await sendCompletedEvent()

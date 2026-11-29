@@ -45,7 +45,6 @@ async function applyCancellation(order: CancellableOrder, refundId: string | nul
   if (cancelled) void emailService.sendOrderCancelledEmail(order.id)
 }
 
-
 async function refundCheckoutSession(
   stripeSessionId: string,
   options: { idempotencyKey: string; metadata: Record<string, string> },
