@@ -7,4 +7,4 @@ bin/
 
 build
 build/Release
-/prisma/src/generated/prisma
+/prisma/generated/
