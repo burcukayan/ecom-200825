@@ -35,6 +35,15 @@ Project Structure
 │   └── tests/          # Jest tests
 └── README.md
 
+## Database Schema
+
+Both apps use the same MongoDB database, and each has its own Prisma schema:
+
+- `ecom-backend/prisma/schema.prisma`: the source of truth
+- `prisma/schema.prisma`: a copy used by the frontend
+
+When you change the schema, change the backend schema first, copy the models to the frontend schema (everything except the `generator` block), then run `npm run db:push` in `ecom-backend`.
+
 
 How It Works
 

@@ -71,24 +71,26 @@ model User {
 }
 
 model Order {
-  id              String      @id @default(auto()) @map("_id") @db.ObjectId
-  userId          String      @db.ObjectId
-  user            User        @relation(fields: [userId], references: [id])
-  stripeSessionId String      @unique // idempotency: one order per Checkout Session
-  status          OrderStatus @default(PENDING)
-  totalCents      Int
-  currency        Currency
-  email           String?
-  shippingAddress String?
-  stripeRefundId  String? 
-  cancelledAt     DateTime?
-  shippedAt       DateTime?
-  completedAt     DateTime?
-  carrier         String? 
-  trackingNumber  String? 
-  orderItems      OrderItem[]
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  id                      String      @id @default(auto()) @map("_id") @db.ObjectId
+  userId                  String      @db.ObjectId
+  user                    User        @relation(fields: [userId], references: [id])
+  stripeSessionId         String      @unique // idempotency: one order per Checkout Session
+  status                  OrderStatus @default(PENDING)
+  totalCents              Int
+  currency                Currency
+  email                   String?
+  shippingAddress         String?
+  stripeRefundId          String?
+  cancelledAt             DateTime?
+  shippedAt               DateTime?
+  completedAt             DateTime?
+  carrier                 String?
+  trackingNumber          String?
+  confirmationEmailSentAt DateTime? // null: onay e-postası henüz gönderilemedi (tekrar denenecek)
+  confirmationEmailError  String? // son başarısız denemenin hatası
+  orderItems              OrderItem[]
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
 
   @@index([userId])
   @@map("orders")
