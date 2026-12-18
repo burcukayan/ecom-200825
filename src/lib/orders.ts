@@ -1,5 +1,6 @@
 import "server-only";
 import { backendFetch } from "@/lib/backend";
+import { isObjectId } from "@/lib/validation";
 import type { Currency } from "@/types/currency";
 
 export type OrderStatus =
@@ -50,7 +51,7 @@ export type OrderDetail = Omit<Order, "orderItems"> & {
 };
 
 export async function getMyOrder(id: string): Promise<OrderDetail | null> {
-  if (!/^[a-f\d]{24}$/i.test(id)) return null;
+  if (!isObjectId(id)) return null;
 
   const res = await backendFetch(`/v1/orders/${id}`);
   if (res.status === 404) return null;

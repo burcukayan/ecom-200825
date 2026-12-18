@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isObjectId } from "@/lib/validation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,7 +64,7 @@ export default async function AdminOrdersPage({
 }: AdminOrdersPageProps) {
   const { cursor: rawCursor } = await searchParams;
   const cursor =
-    typeof rawCursor === "string" && /^[a-f\d]{24}$/i.test(rawCursor)
+    typeof rawCursor === "string" && isObjectId(rawCursor)
       ? rawCursor
       : undefined;
 

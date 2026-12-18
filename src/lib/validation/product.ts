@@ -33,8 +33,6 @@ export const createProductFormSchema = z.object({
 
 export type CreateProductFormInput = z.infer<typeof createProductFormSchema>;
 
-// createProductFormSchema keeps price/stock as strings so we can re-show the user's input on errors.
-// createProductDataSchema runs the same validation, then converts to DB types (priceCents, numeric stock).
 export const createProductDataSchema = createProductFormSchema.transform(
   (values) => ({
     name: values.name,
@@ -49,9 +47,6 @@ export const createProductDataSchema = createProductFormSchema.transform(
 
 export type CreateProductData = z.infer<typeof createProductDataSchema>;
 
-// Image uploads come from <input type="file"> as File objects in FormData — not strings.
-// productImageFileSchema checks one file; createProductImagesSchema wraps it in an array
-// and requires at least one image before we upload to Vercel Blob in the server action.
 export const productImageFileSchema = z
   .instanceof(File)
   .refine((file) => file.size > 0, "Image file is empty")

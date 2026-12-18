@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth0";
 import { backendFetch } from "@/lib/backend";
+import { objectIdSchema } from "@/lib/validation";
 
 export type CancelMyOrderState = { error: string } | null;
 
 const cancelMyOrderSchema = z.object({
-  orderId: z.string().regex(/^[a-f\d]{24}$/i),
+  orderId: objectIdSchema,
 });
 
 export async function cancelMyOrderAction(

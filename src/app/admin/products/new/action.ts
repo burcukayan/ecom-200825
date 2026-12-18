@@ -3,14 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { put, del } from "@vercel/blob";
-import {
-  createProductDataSchema,
-  createProductImagesSchema,
-} from "@/lib/validation";
+import { createProductDataSchema, createProductImagesSchema, isObjectId } from "@/lib/validation";
 import { requireAdmin } from "@/lib/auth0";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
-import { isObjectId } from "@/lib/products";
 import { Currency } from "@/types/currency";
 import { ProductCategory } from "@/types/product";
 

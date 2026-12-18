@@ -6,7 +6,7 @@ import { del } from "@vercel/blob";
 import { requireAdmin } from "@/lib/auth0";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
-import { isObjectId } from "@/lib/products";
+import { isObjectId } from "@/lib/validation";
 
 
 export async function deleteProduct(id: string) {
