@@ -2,11 +2,10 @@ import { Request, Response, NextFunction } from 'express'
 import { z } from 'zod'
 import Stripe from 'stripe'
 import { prisma } from '../common/prisma'
+import { isObjectId } from '../common/validation'
 import type { OrderStatus } from '../../prisma/generated/prisma/client'
 import emailService from '../services/email/service'
 import orderService, { OrderNotCancellableError, OrderNotFoundError } from '../services/orders/service'
-
-const isObjectId = (value: string) => /^[a-f\d]{24}$/i.test(value)
 
 const adminOrderSelect = {
   id: true,

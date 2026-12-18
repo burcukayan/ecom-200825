@@ -1,12 +1,13 @@
 import { Request, Response, NextFunction } from 'express'
 import { z } from 'zod'
+import { isObjectId } from '../common/validation'
 import checkoutService, { CheckoutError, MAX_QUANTITY_PER_PRODUCT } from '../services/checkout/service'
 
 const checkoutSchema = z.object({
   items: z
     .array(
       z.object({
-        productId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid product id'),
+        productId: z.string().refine(isObjectId, 'Invalid product id'),
         quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
       }),
     )

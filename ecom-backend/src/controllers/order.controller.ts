@@ -1,11 +1,10 @@
 import { Request, Response, NextFunction } from 'express'
 import Stripe from 'stripe'
 import { prisma } from '../common/prisma'
+import { isObjectId } from '../common/validation'
 import { stripe } from '../common/stripe'
 import logger from '../common/logger'
 import orderService, { OrderNotCancellableError, OrderNotFoundError } from '../services/orders/service'
-
-const isObjectId = (value: string) => /^[a-f\d]{24}$/i.test(value)
 
 export const getMyOrders = async (req: Request, res: Response, next: NextFunction) => {
   try {
