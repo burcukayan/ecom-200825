@@ -230,20 +230,58 @@ describe("totals", () => {
 });
 
 describe("storage", () => {
-  it("keeps a separate cart for each user", () => {
-    const guest = renderCart();
+   it("keeps a separate cart for each user", () => {
+    const first = renderCart("auth0|123");
     act(() => {
-      guest.result.current.addToCart(LAMP);
+      first.result.current.addToCart(LAMP);
     });
 
-    const user = renderCart("auth0|123");
-    expect(user.result.current.cart).toEqual([]);
+    const second = renderCart("auth0|456");
+    expect(second.result.current.cart).toEqual([]);
 
     act(() => {
-      user.result.current.addToCart(CHAIR);
+      second.result.current.addToCart(CHAIR);
     });
-    expect(storedCart("auth0|123").map((i) => i.id)).toEqual(["chair"]);
-    expect(storedCart().map((i) => i.id)).toEqual(["lamp"]);
+    expect(storedCart("auth0|123").map((i) => i.id)).toEqual(["lamp"]);
+    expect(storedCart("auth0|456").map((i) => i.id)).toEqual(["chair"]);
+  });
+
+  it("merges the guest cart into the user cart after login", () => {
+    localStorage.setItem(
+      "cart_guest",
+      JSON.stringify([
+        { ...LAMP, quantity: 2 },
+        { ...CHAIR, quantity: 1 },
+      ]),
+    );
+    localStorage.setItem(
+      "cart_auth0|123",
+      JSON.stringify([{ ...LAMP, quantity: 1 }]),
+    );
+
+    const { result } = renderCart("auth0|123");
+
+    expect(result.current.cart.map((i) => [i.id, i.quantity])).toEqual([
+      ["lamp", 3],
+      ["chair", 1],
+    ]);
+    expect(localStorage.getItem("cart_guest")).toBeNull();
+  });
+
+  it("keeps the guest cart when its currency differs from the user cart", () => {
+    localStorage.setItem(
+      "cart_guest",
+      JSON.stringify([{ ...MUG_USD, quantity: 1 }]),
+    );
+    localStorage.setItem(
+      "cart_auth0|123",
+      JSON.stringify([{ ...LAMP, quantity: 1 }]),
+    );
+
+    const { result } = renderCart("auth0|123");
+
+    expect(result.current.cart.map((i) => i.id)).toEqual(["lamp"]);
+    expect(storedCart().map((i) => i.id)).toEqual(["mug"]);
   });
 
   it("loads an existing cart from localStorage", () => {
