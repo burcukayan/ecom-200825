@@ -1,5 +1,6 @@
 import "server-only";
 import { backendFetch } from "@/lib/backend";
+import { isObjectId } from "@/lib/validation";
 import type { Currency } from "@/types/currency";
 
 export type OrderStatus =
@@ -50,7 +51,7 @@ export type OrderDetail = Omit<Order, "orderItems"> & {
 };
 
 export async function getMyOrder(id: string): Promise<OrderDetail | null> {
-  if (!/^[a-f\d]{24}$/i.test(id)) return null;
+  if (!isObjectId(id)) return null;
 
   const res = await backendFetch(`/v1/orders/${id}`);
   if (res.status === 404) return null;
@@ -65,8 +66,16 @@ export type AdminOrder = Omit<Order, "orderItems"> & {
   orderItems: Omit<OrderItem, "productId" | "product">[];
 };
 
-export async function getAdminOrders(): Promise<AdminOrder[]> {
-  const res = await backendFetch("/v1/admin/orders");
+export type AdminOrdersPage = {
+  orders: AdminOrder[];
+  nextCursor: string | null;
+};
+
+export async function getAdminOrders(
+  cursor?: string,
+): Promise<AdminOrdersPage> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  const res = await backendFetch(`/v1/admin/orders${query}`);
   if (!res.ok) throw new Error(`Could not load orders (status ${res.status})`);
-  return (await res.json()) as AdminOrder[];
+  return (await res.json()) as AdminOrdersPage;
 }

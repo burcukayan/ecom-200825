@@ -3,11 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { put, del } from "@vercel/blob";
-import { createProductDataSchema, createProductImagesSchema } from "@/lib/validation";
+import { createProductDataSchema, createProductImagesSchema, isObjectId } from "@/lib/validation";
 import { requireAdmin } from "@/lib/auth0";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
-import { isObjectId } from "@/lib/products";
 import { Currency } from "@/types/currency";
 import { ProductCategory } from "@/types/product";
 
@@ -21,7 +20,9 @@ export type CreateProductFormValues = {
   isActive: boolean;
 };
 
-export type CreateProductFieldErrors = Partial<Record<keyof CreateProductFormValues | "images", string>>;
+export type CreateProductFieldErrors = Partial<
+  Record<keyof CreateProductFormValues | "images", string>
+>;
 
 export type CreateProductState = {
   message: string;
@@ -43,9 +44,14 @@ function parseFormValues(formData: FormData): CreateProductFormValues {
   };
 }
 
-function flattenFieldErrors(fieldErrors: Record<string, string[] | undefined>): CreateProductFieldErrors {
+function flattenFieldErrors(
+  fieldErrors: Record<string, string[] | undefined>,
+): CreateProductFieldErrors {
   return Object.fromEntries(
-    Object.entries(fieldErrors).map(([key, messages]) => [key, messages?.[0] ?? ""]),
+    Object.entries(fieldErrors).map(([key, messages]) => [
+      key,
+      messages?.[0] ?? "",
+    ]),
   ) as CreateProductFieldErrors;
 }
 
@@ -58,7 +64,10 @@ function getImageFiles(formData: FormData) {
 async function uploadImages(files: File[]) {
   return Promise.all(
     files.map(async (file) => {
-      const blob = await put(`products/${file.name}`, file, { access: "public", addRandomSuffix: true });
+      const blob = await put(`products/${file.name}`, file, {
+        access: "public",
+        addRandomSuffix: true,
+      });
       return blob.url;
     }),
   );
@@ -80,12 +89,16 @@ export async function createProduct(
     };
   }
 
-  const imagesParsed = createProductImagesSchema.safeParse(getImageFiles(formData));
+  const imagesParsed = createProductImagesSchema.safeParse(
+    getImageFiles(formData),
+  );
   if (!imagesParsed.success) {
     return {
       message: "Please fix the errors below.",
       values,
-      fieldErrors: { images: imagesParsed.error.issues[0]?.message ?? "Invalid images" },
+      fieldErrors: {
+        images: imagesParsed.error.issues[0]?.message ?? "Invalid images",
+      },
     };
   }
 
@@ -122,9 +135,14 @@ export async function createProduct(
     console.error("Create product failed, rolling back:", error);
     await Promise.allSettled([
       imageUrls.length ? del(imageUrls) : Promise.resolve(),
-      stripeProductId ? stripe.products.update(stripeProductId, { active: false }) : Promise.resolve(),
+      stripeProductId
+        ? stripe.products.update(stripeProductId, { active: false })
+        : Promise.resolve(),
     ]);
-    return { message: "Could not create the product. Please try again.", values };
+    return {
+      message: "Could not create the product. Please try again.",
+      values,
+    };
   }
 
   revalidatePath("/admin/products");
@@ -151,7 +169,9 @@ export async function updateProductAction(
     };
   }
 
-  const existing = await prisma.product.findUnique({ where: { id: productId } });
+  const existing = await prisma.product.findUnique({
+    where: { id: productId },
+  });
   if (!existing) return { message: "Product not found.", values };
 
   const files = getImageFiles(formData);
@@ -161,29 +181,33 @@ export async function updateProductAction(
       return {
         message: "Please fix the image errors below.",
         values,
-        fieldErrors: { images: imagesParsed.error.issues[0]?.message ?? "Invalid images" },
+        fieldErrors: {
+          images: imagesParsed.error.issues[0]?.message ?? "Invalid images",
+        },
       };
     }
   }
 
   const data = parsed.data;
+  const priceChanged =
+    data.priceCents !== existing.priceCents ||
+    data.currency !== existing.currency;
   let newImageUrls: string[] | undefined;
+  let stripePriceId = existing.stripePriceId;
+  let createdPriceId: string | null = null;
+  let stripeProductUpdated = false;
 
   try {
     if (files.length > 0) newImageUrls = await uploadImages(files);
 
-    let stripePriceId = existing.stripePriceId;
-
     if (existing.stripeProductId) {
-      const priceChanged =
-        data.priceCents !== existing.priceCents || data.currency !== existing.currency;
-
       if (priceChanged) {
         const newPrice = await stripe.prices.create({
           product: existing.stripeProductId,
           unit_amount: data.priceCents,
           currency: data.currency.toLowerCase(),
         });
+        createdPriceId = newPrice.id;
         stripePriceId = newPrice.id;
       }
 
@@ -192,14 +216,10 @@ export async function updateProductAction(
         description: data.description,
         active: data.isActive,
         ...(newImageUrls && { images: newImageUrls }),
-        ...(priceChanged && stripePriceId && { default_price: stripePriceId }),
+        ...(createdPriceId && { default_price: createdPriceId }),
       });
-
-      if (priceChanged && existing.stripePriceId) {
-        await stripe.prices.update(existing.stripePriceId, { active: false });
-      }
+      stripeProductUpdated = true;
     }
-
     await prisma.product.update({
       where: { id: productId },
       data: {
@@ -209,16 +229,108 @@ export async function updateProductAction(
       },
     });
   } catch (error) {
-    console.error("Update product failed:", error);
+    console.error("Update product failed, rolling back:", error);
+
+    if (existing.stripeProductId && stripeProductUpdated) {
+      await stripe.products
+        .update(existing.stripeProductId, {
+          name: existing.name,
+          description: existing.description,
+          active: existing.isActive,
+          ...(newImageUrls && { images: existing.imageUrls }),
+          ...(createdPriceId &&
+            existing.stripePriceId && {
+              default_price: existing.stripePriceId,
+            }),
+        })
+        .catch((err) => console.error("Stripe product rollback failed:", err));
+    }
+
+    if (createdPriceId) {
+      await stripe.prices
+        .update(createdPriceId, { active: false })
+        .catch((err) => console.error("Stripe price rollback failed:", err));
+    }
+
     if (newImageUrls?.length) await del(newImageUrls).catch(() => undefined);
-    return { message: "Could not update the product. Please try again.", values };
+    return {
+      message: "Could not update the product. Please try again.",
+      values,
+    };
+  }
+
+  if (createdPriceId && existing.stripePriceId) {
+    await stripe.prices
+      .update(existing.stripePriceId, { active: false })
+      .catch((err) => console.error("Old price archive failed:", err));
   }
 
   if (newImageUrls && existing.imageUrls.length) {
-    await del(existing.imageUrls).catch((err) => console.error("Old image cleanup failed:", err));
+    await del(existing.imageUrls).catch((err) =>
+      console.error("Old image cleanup failed:", err),
+    );
   }
 
   revalidatePath("/admin/products");
   revalidatePath("/");
   redirect("/admin/products");
+}
+
+export type DeleteProductResult = { ok: true } | { ok: false; message: string };
+
+export async function deleteProductAction(
+  productId: string,
+): Promise<DeleteProductResult> {
+  await requireAdmin();
+
+  if (!isObjectId(productId)) {
+    return { ok: false, message: "Product not found." };
+  }
+
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    include: { _count: { select: { orderItems: true } } },
+  });
+  if (!product) {
+    return { ok: false, message: "Product not found." };
+  }
+
+  try {
+    if (product.stripeProductId) {
+      await stripe.products.update(product.stripeProductId, { active: false });
+    }
+  } catch (error) {
+    console.error("Stripe archive failed:", error);
+    return {
+      ok: false,
+      message: "Could not archive the product in Stripe. Please try again.",
+    };
+  }
+
+  try {
+    // Siparişlerde kullanılan ürün silinmez, sadece pasife alınır
+    if (product._count.orderItems > 0) {
+      await prisma.product.update({
+        where: { id: productId },
+        data: { isActive: false },
+      });
+    } else {
+      await prisma.product.delete({ where: { id: productId } });
+      if (product.imageUrls.length > 0) {
+        await del(product.imageUrls).catch((error) =>
+          console.error("Image cleanup failed:", error),
+        );
+      }
+    }
+  } catch (error) {
+    console.error("Product delete failed:", error);
+    return {
+      ok: false,
+      message: "Could not delete the product. Please try again.",
+    };
+  }
+
+  revalidatePath("/admin/products");
+  revalidatePath("/");
+  return { ok: true };
 }

@@ -7,6 +7,7 @@ import { listUsers } from '../controllers/admin-user.controller'
 import { getStats } from '../controllers/admin-stats.controller'
 import { env } from './env'
 import { cancelOrder, listOrders, updateOrderStatus } from '../controllers/admin-order.controller'
+import { createCheckout } from '../controllers/checkout.controller'
 import testRouter from '../resources/test/routes'
 
 const router: Router = Router()
@@ -20,6 +21,7 @@ router.put('/profile', requireAuth, syncUser, updateProfile)
 router.get('/orders', requireAuth, syncUser, getMyOrders)
 router.get('/orders/:id', requireAuth, syncUser, getMyOrder)
 router.post('/orders/:id/cancel', requireAuth, syncUser, cancelMyOrder)
+router.post('/checkout', requireAuth, syncUser, createCheckout)
 router.get('/admin/orders', requireAuth, requireRole('admin'), listOrders)
 router.patch('/admin/orders/:id/status', requireAuth, requireRole('admin'), updateOrderStatus)
 router.post('/admin/orders/:id/cancel', requireAuth, requireRole('admin'), cancelOrder)

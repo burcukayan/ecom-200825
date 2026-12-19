@@ -49,6 +49,52 @@ describe('Admin authorization', () => {
   })
 })
 
+describe('GET /v1/admin/orders', () => {
+  const listOrders = (query = '') => request.get(`/v1/admin/orders${query}`).set('Authorization', 'Bearer admin')
+  const makeOrders = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ id: `66f0c0ffee00000000000${String(i).padStart(3, '0')}` }))
+
+  test('returns the first page and a next cursor when there are more orders', async () => {
+    prisma.order.findMany.mockResolvedValue(makeOrders(21))
+
+    const response = await listOrders()
+
+    expect(response.status).toBe(200)
+    expect(response.body.orders).toHaveLength(20)
+    expect(response.body.nextCursor).toBe(response.body.orders[19].id)
+    expect(prisma.order.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 21, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),
+    )
+    expect(prisma.order.findMany).toHaveBeenCalledWith(expect.not.objectContaining({ cursor: expect.anything() }))
+  })
+
+  test('starts after the cursor and returns null on the last page', async () => {
+    prisma.order.findMany.mockResolvedValue(makeOrders(3))
+
+    const response = await listOrders(`?cursor=${ORDER_ID}&limit=5`)
+
+    expect(response.status).toBe(200)
+    expect(response.body.orders).toHaveLength(3)
+    expect(response.body.nextCursor).toBeNull()
+    expect(prisma.order.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 6, cursor: { id: ORDER_ID }, skip: 1 }),
+    )
+  })
+
+  test('returns 400 for an invalid cursor', async () => {
+    const response = await listOrders('?cursor=not-an-id')
+    expect(response.status).toBe(400)
+    expect(response.body.details).toHaveProperty('cursor')
+    expect(prisma.order.findMany).not.toHaveBeenCalled()
+  })
+
+  test('returns 400 when the limit is above 100', async () => {
+    const response = await listOrders('?limit=500')
+    expect(response.status).toBe(400)
+    expect(response.body.details).toHaveProperty('limit')
+  })
+})
+
 describe('PATCH /v1/admin/orders/:id/status', () => {
   const SHIPMENT = { carrier: 'Yurtiçi Kargo', trackingNumber: 'YK-123456' }
   const patchStatus = (id: string, status: string, extra: Record<string, unknown> = {}) =>

@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { isObjectId } from "@/lib/validation";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
@@ -15,6 +18,12 @@ import {
 } from "@/components/ui/table";
 import { getAdminOrders, type OrderStatus } from "@/lib/orders";
 import { formatPrice } from "@/types/currency";
+import {
+  CardMeta,
+  EmphasizedText,
+  Heading,
+  PageDescription,
+} from "@/components/ui/typography";
 import { OrderStatusButton } from "./order-status-button";
 
 export const metadata = {
@@ -46,26 +55,36 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Istanbul",
 });
 
-export default async function AdminOrdersPage() {
-  const orders = await getAdminOrders();
+type AdminOrdersPageProps = {
+  searchParams: Promise<{ cursor?: string | string[] }>;
+};
+
+export default async function AdminOrdersPage({
+  searchParams,
+}: AdminOrdersPageProps) {
+  const { cursor: rawCursor } = await searchParams;
+  const cursor =
+    typeof rawCursor === "string" && isObjectId(rawCursor)
+      ? rawCursor
+      : undefined;
+
+  const { orders, nextCursor } = await getAdminOrders(cursor);
 
   return (
     <main className="space-y-6 p-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Orders
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          View and manage customer orders.
-        </p>
+        <Heading>Orders</Heading>
+        <PageDescription>View and manage customer orders.</PageDescription>
       </div>
 
       {orders.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>No orders yet</CardTitle>
+            <CardTitle>{cursor ? "No more orders" : "No orders yet"}</CardTitle>
             <CardDescription>
-              Orders will appear here after a successful checkout.
+              {cursor
+                ? "There are no orders on this page."
+                : "Orders will appear here after a successful checkout."}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -93,10 +112,8 @@ export default async function AdminOrdersPage() {
                     {dateFormatter.format(new Date(order.createdAt))}
                   </TableCell>
                   <TableCell>
-                    <p className="font-medium">{order.user.name ?? "—"}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {order.user.email}
-                    </p>
+                    <EmphasizedText>{order.user.name ?? "—"}</EmphasizedText>
+                    <CardMeta className="text-xs">{order.user.email}</CardMeta>
                   </TableCell>
                   <TableCell>
                     <ul className="space-y-0.5 text-sm">
@@ -135,6 +152,26 @@ export default async function AdminOrdersPage() {
           </Table>
         </div>
       )}
+
+      {cursor || nextCursor ? (
+        <nav
+          aria-label="Orders pagination"
+          className="flex items-center justify-between gap-2"
+        >
+          {cursor ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin/orders">First page</Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+          {nextCursor ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/orders?cursor=${nextCursor}`}>Next page</Link>
+            </Button>
+          ) : null}
+        </nav>
+      ) : null}
     </main>
   );
 }

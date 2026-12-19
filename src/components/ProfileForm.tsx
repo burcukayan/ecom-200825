@@ -13,6 +13,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { updateProfileAction } from "@/lib/action";
 import { profileSchema, type ProfileValues } from "@/lib/profile-schema";
@@ -71,7 +72,12 @@ export function ProfileForm({
             <FormItem>
               <FormLabel>Address</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Textarea
+                  {...field}
+                  rows={3}
+                  autoComplete="street-address"
+                  placeholder={"Street and number\nPostal code, city\nCountry"}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
