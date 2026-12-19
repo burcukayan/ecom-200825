@@ -275,3 +275,62 @@ export async function updateProductAction(
   revalidatePath("/");
   redirect("/admin/products");
 }
+
+export type DeleteProductResult = { ok: true } | { ok: false; message: string };
+
+export async function deleteProductAction(
+  productId: string,
+): Promise<DeleteProductResult> {
+  await requireAdmin();
+
+  if (!isObjectId(productId)) {
+    return { ok: false, message: "Product not found." };
+  }
+
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    include: { _count: { select: { orderItems: true } } },
+  });
+  if (!product) {
+    return { ok: false, message: "Product not found." };
+  }
+
+  try {
+    if (product.stripeProductId) {
+      await stripe.products.update(product.stripeProductId, { active: false });
+    }
+  } catch (error) {
+    console.error("Stripe archive failed:", error);
+    return {
+      ok: false,
+      message: "Could not archive the product in Stripe. Please try again.",
+    };
+  }
+
+  try {
+    // Siparişlerde kullanılan ürün silinmez, sadece pasife alınır
+    if (product._count.orderItems > 0) {
+      await prisma.product.update({
+        where: { id: productId },
+        data: { isActive: false },
+      });
+    } else {
+      await prisma.product.delete({ where: { id: productId } });
+      if (product.imageUrls.length > 0) {
+        await del(product.imageUrls).catch((error) =>
+          console.error("Image cleanup failed:", error),
+        );
+      }
+    }
+  } catch (error) {
+    console.error("Product delete failed:", error);
+    return {
+      ok: false,
+      message: "Could not delete the product. Please try again.",
+    };
+  }
+
+  revalidatePath("/admin/products");
+  revalidatePath("/");
+  return { ok: true };
+}
