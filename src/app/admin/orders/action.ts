@@ -5,14 +5,13 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth0";
 import { backendFetch } from "@/lib/backend";
 import { CARRIERS } from "@/lib/carriers";
+import { objectIdSchema } from "@/lib/validation";
 
 export type UpdateOrderStatusState = { error: string } | null;
 
-const orderIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
-
 const updateOrderStatusSchema = z.discriminatedUnion("status", [
   z.object({
-    orderId: orderIdSchema,
+    orderId: objectIdSchema,
     status: z.literal("SHIPPING"),
     carrier: z.enum(CARRIERS, { message: "Please select a carrier." }),
     trackingNumber: z
@@ -25,7 +24,7 @@ const updateOrderStatusSchema = z.discriminatedUnion("status", [
         "Tracking number may only contain letters, numbers and dashes.",
       ),
   }),
-  z.object({ orderId: orderIdSchema, status: z.literal("COMPLETED") }),
+  z.object({ orderId: objectIdSchema, status: z.literal("COMPLETED") }),
 ]);
 
 export async function updateOrderStatusAction(
@@ -64,7 +63,7 @@ export async function updateOrderStatusAction(
 }
 
 const cancelOrderSchema = z.object({
-  orderId: z.string().regex(/^[a-f\d]{24}$/i),
+  orderId: objectIdSchema,
 });
 
 export async function cancelOrderAction(

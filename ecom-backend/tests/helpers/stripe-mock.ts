@@ -7,7 +7,7 @@ export const endpointSecret = 'whsec_test_dummy'
 export const stripe = {
   webhooks: realStripe.webhooks,
   checkout: {
-    sessions: { retrieve: jest.fn(), list: jest.fn() },
+    sessions: { create: jest.fn(), retrieve: jest.fn(), list: jest.fn(), expire: jest.fn() },
   },
   refunds: { create: jest.fn(), list: jest.fn() },
 }

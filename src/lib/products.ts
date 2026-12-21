@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { Prisma, Product as PrismaProduct } from "@prisma/client";
 import {
+  isObjectId,
   parsePageParam,
   parseSearchParam,
   parseStorefrontFiltersFromSearchParams,
@@ -41,8 +42,6 @@ export type StorefrontProductsPage = {
 };
 
 export const STOREFRONT_PAGE_SIZE = 9;
-
-export const isObjectId = (id: string) => /^[a-f\d]{24}$/i.test(id);
 
 function toProduct(record: PrismaProduct): Product {
   return {

@@ -15,7 +15,7 @@ import { PRODUCT_CATEGORY_OPTIONS } from "@/types/product";
 import {
   updateProductAction,
   type UpdateProductState,
-} from "@/app/admin/products/new/action";
+} from "@/app/admin/products/action";
 
 type FieldErrors = NonNullable<UpdateProductState["fieldErrors"]>;
 

@@ -50,3 +50,6 @@ next-env.d.ts
 /playwright/.cache/
 /playwright/.auth/
 .env.e2e
+
+# ürün görselleri Vercel Blob'da tutulur, repoya eklenmez
+/assets/

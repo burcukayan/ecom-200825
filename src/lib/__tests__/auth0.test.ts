@@ -1,4 +1,16 @@
 import type { SessionData } from "@auth0/nextjs-auth0/types";
+import { Auth0Client } from "@auth0/nextjs-auth0/server";
+import { redirect } from "next/navigation";
+import {
+  ROLES_CLAIM,
+  getAdmin,
+  getRolesFromUser,
+  getSessionUser,
+  isAdmin,
+  requireAdmin,
+  requireUser,
+  type Auth0SessionUser,
+} from "@/lib/auth0";
 
 const mockGetSession = jest.fn();
 
@@ -13,19 +25,6 @@ jest.mock("next/navigation", () => ({
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
 }));
-
-import { Auth0Client } from "@auth0/nextjs-auth0/server";
-import { redirect } from "next/navigation";
-import {
-  ROLES_CLAIM,
-  getAdmin,
-  getRolesFromUser,
-  getSessionUser,
-  isAdmin,
-  requireAdmin,
-  requireUser,
-  type Auth0SessionUser,
-} from "@/lib/auth0";
 
 const clientOptions = jest.mocked(Auth0Client).mock.calls[0]?.[0];
 
