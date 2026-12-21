@@ -1,7 +1,31 @@
-import { expect, test } from "@playwright/test";
-import { USER_STATE } from "./helpers/auth";
+import { expect, test, type Browser } from "@playwright/test";
+import { ADMIN_STATE, USER_STATE } from "./helpers/auth";
 
 test.use({ storageState: USER_STATE });
+
+async function getAdminOrderId(browser: Browser, baseURL?: string) {
+  const context = await browser.newContext({
+    storageState: ADMIN_STATE,
+    baseURL,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/orders");
+
+    const viewDetails = page.getByRole("link", { name: "View details" });
+    await expect(
+      viewDetails.first(),
+      "The admin test account needs at least one order",
+    ).toBeVisible();
+
+    const href = await viewDetails.first().getAttribute("href");
+    const orderId = href?.split("/").pop() ?? "";
+    expect(orderId).toMatch(/^[a-f0-9]{24}$/);
+    return orderId;
+  } finally {
+    await context.close();
+  }
+}
 
 test.describe("standard user", () => {
   test("can open the orders page", async ({ page }) => {
@@ -21,10 +45,10 @@ test.describe("standard user", () => {
     await page.goto("/orders");
 
     const viewDetails = page.getByRole("link", { name: "View details" });
-    test.skip(
-      (await viewDetails.count()) === 0,
-      "The test user has no orders yet",
-    );
+    await expect(
+      viewDetails.first(),
+      "The standard test account needs at least one order",
+    ).toBeVisible();
 
     const orderTitle = await page
       .getByText(/^Order #/)
@@ -37,11 +61,13 @@ test.describe("standard user", () => {
       page.getByRole("heading", { name: orderTitle, level: 1 }),
     ).toBeVisible();
   });
-
   test("cannot open an order that does not belong to them", async ({
     page,
+    browser,
+    baseURL,
   }) => {
-    await page.goto("/orders/000000000000000000000000");
+    const adminOrderId = await getAdminOrderId(browser, baseURL);
+    await page.goto(`/orders/${adminOrderId}`);
 
     await expect(
       page.getByRole("heading", { name: "Order not found" }),
