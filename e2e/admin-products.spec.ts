@@ -23,6 +23,19 @@ function productRow(page: Page, name: string) {
   return page.getByRole("row").filter({ hasText: name });
 }
 
+async function deleteFromList(page: Page, id: string) {
+  await page.goto("/admin/products");
+  const row = page.getByRole("row").filter({
+    has: page.locator(`a[href="/admin/products/${id}/edit"]`),
+  });
+  await row.getByRole("button", { name: "Delete", exact: true }).click();
+
+  const dialog = page.getByRole("alertdialog", { name: "Delete product?" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+}
+
 async function fillCreateForm(page: Page, price: string) {
   await page.goto("/admin/products/new");
   await expect(
@@ -112,17 +125,19 @@ test.describe("admin product management", () => {
   });
 
   test("deletes the product", async ({ page }) => {
-    await page.goto(`/admin/products/${productId}/delete`);
-    await expect(
-      page.getByRole("heading", { name: "Delete product", level: 1 }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(updatedName).filter({ visible: true }),
-    ).toBeVisible();
+    await page.goto("/admin/products");
+    const row = productRow(page, updatedName);
+    await row.getByRole("button", { name: "Delete", exact: true }).click();
 
-    await page.getByRole("button", { name: "Delete product" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Delete product?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(updatedName);
 
-    await expect(page).toHaveURL(/\/admin\/products$/, { timeout: 30_000 });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row).toBeVisible();
+
+    await deleteFromList(page, productId!);
     deleted = true;
     await expect(productRow(page, updatedName)).toHaveCount(0);
 
@@ -142,11 +157,7 @@ test.afterAll(async ({ browser }, testInfo) => {
   });
   const page = await context.newPage();
   try {
-    await page.goto(`/admin/products/${productId}/delete`);
-    await page
-      .getByRole("button", { name: "Delete product" })
-      .click({ timeout: 15_000 });
-    await page.waitForURL(/\/admin\/products$/, { timeout: 30_000 });
+    await deleteFromList(page, productId);
   } catch {
     console.warn(`Cleanup failed: delete product ${productId} manually`);
   } finally {
