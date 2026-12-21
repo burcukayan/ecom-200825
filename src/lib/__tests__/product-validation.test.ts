@@ -35,7 +35,7 @@ function makeFile(size: number, type = "image/png", name = "photo.png") {
   return new File([new Uint8Array(size)], name, { type });
 }
 
-describe("createProductDataSchema", () => {
+describe("createProductFormSchema", () => {
   it("converts valid form values to database types", () => {
     const result = createProductDataSchema.parse(
       validInput({ name: "  Lamp  ", price: " 19.99 ", stock: " 10 " }),
@@ -51,9 +51,7 @@ describe("createProductDataSchema", () => {
       isActive: true,
     });
   });
-});
 
-describe("createProductFormSchema", () => {
   it.each([
     ["name", { name: "   " }, "Name is required"],
     ["description", { description: "" }, "Description is required"],
