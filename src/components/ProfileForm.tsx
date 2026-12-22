@@ -1,100 +1,102 @@
 "use client";
 
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { type Auth0SessionUser } from "@/lib/auth0";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { updateProfileAction } from "@/lib/action";
-import { useActionState, useTransition } from "react";
-import { Label } from "@/components/ui/label";
+import { profileSchema, type ProfileValues } from "@/lib/profile-schema";
 
-const formSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, { message: "Name could be at least two characters." }),
-  email: z
-    .string()
-    .trim()
-    .email({ message: "Please enter a valid email address." }),
-  address: z
-    .string()
-    .trim()
-    .min(10, { message: "Address must be at least 10 characters long." })
-    .optional(),
-});
-
-export default function ProfileForm({
-  user,
+export function ProfileForm({
+  email,
+  defaultValues,
 }: {
-  user: Auth0SessionUser | null;
+  email: string;
+  defaultValues: ProfileValues;
 }) {
-  const [state, formAction] = useActionState(updateProfileAction, null);
-  const [isPending, startTransition] = useTransition();
+  const [result, setResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    mode: "onBlur",
-    defaultValues: {
-      name: user?.name || "",
-      email: user?.email || "",
-      address: "", // TODO: Connect to MongoDB later to persist address on reload
-    },
+  const form = useForm<ProfileValues>({
+    resolver: zodResolver(profileSchema),
+    defaultValues,
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    startTransition(async () => {
-      const formData = new FormData();
-      Object.entries(values).forEach(([key, value]) => {
-        if (value) formData.append(key, value);
-      });
-      await formAction(formData);
-    });
-  }
+  const onSubmit = async (values: ProfileValues) => {
+    setResult(null);
+    setResult(await updateProfileAction(values));
+  };
 
   return (
-    <div className="space-y-6">
-      {state?.message && (
-        <div className="p-4 text-sm rounded-md bg-muted text-foreground font-medium border">
-          {state.message}
-        </div>
-      )}
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormItem>
+          <FormLabel>Email</FormLabel>
+          <Input type="email" value={email} readOnly disabled />
+          <FormDescription>
+            Email is managed by your login provider.
+          </FormDescription>
+        </FormItem>
 
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Label htmlFor="name">Name</Label>
-        <Input id="name" {...form.register("name")} disabled={isPending} />
-        {form.formState.errors.name && (
-          <p className="text-sm text-red-600">
-            {form.formState.errors.name.message}
-          </p>
-        )}
-
-        <Label htmlFor="email">Email</Label>
-        <Input id="email" {...form.register("email")} disabled={isPending} />
-        {form.formState.errors.email && (
-          <p className="text-sm text-red-600">
-            {form.formState.errors.email.message}
-          </p>
-        )}
-
-        <Label htmlFor="address">Address</Label>
-        <Input
-          id="address"
-          {...form.register("address")}
-          disabled={isPending}
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Name</FormLabel>
+              <FormControl>
+                <Input {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
         />
-        {form.formState.errors.address && (
-          <p className="text-sm text-red-600">
-            {form.formState.errors.address.message}
-          </p>
-        )}
 
-        <Button type="submit" disabled={isPending}>
-          {isPending ? "Updating..." : "Update Profile"}
+        <FormField
+          control={form.control}
+          name="address"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Address</FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  rows={3}
+                  autoComplete="street-address"
+                  placeholder={"Street and number\nPostal code, city\nCountry"}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? "Saving..." : "Save"}
         </Button>
+
+        {result ? (
+          <p
+            role="status"
+            className={result.success ? "text-green-600" : "text-destructive"}
+          >
+            {result.message}
+          </p>
+        ) : null}
       </form>
-    </div>
+    </Form>
   );
 }

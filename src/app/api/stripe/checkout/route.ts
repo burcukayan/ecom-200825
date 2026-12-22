@@ -1,44 +1,40 @@
 import { NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { stripe } from "@/lib/stripe";
+import { getSessionUser } from "@/lib/auth0";
+import { backendFetch } from "@/lib/backend";
 
 export async function POST(req: Request) {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Please log in to checkout." },
+      { status: 401 },
+    );
+  }
+
+  const body = await req.json().catch(() => null);
+
   try {
-    const headersList = await headers();
-    const origin = headersList.get("origin") || "http://localhost:3000";
-
-    const body = await req.json();
-    const items = body.items;
-
-    if (!items || items.length === 0) {
-      return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
-    }
-
-    const line_items = items.map((item: any) => ({
-      price: item.stripePriceId,
-      quantity: item.quantity,
-    }));
-
-    const session = await stripe.checkout.sessions.create({
-      line_items: line_items,
-      mode: "payment",
-      success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/cart`,
+    const res = await backendFetch("/v1/checkout", {
+      method: "POST",
+      body: JSON.stringify(body ?? {}),
     });
+    const data = (await res.json().catch(() => ({}))) as {
+      url?: string;
+      error?: string;
+    };
 
-    if (session.url) {
-      return NextResponse.json({ url: session.url });
-    } else {
+    if (!res.ok || !data.url) {
       return NextResponse.json(
-        { error: "Session URL not found" },
-        { status: 500 },
+        { error: data.error ?? "Could not start checkout. Please try again." },
+        { status: res.ok ? 502 : res.status },
       );
     }
-  } catch (err: any) {
-    console.error("Stripe Checkout Error:", err);
+    return NextResponse.json({ url: data.url });
+  } catch (err) {
+    console.error("Checkout request to backend failed:", err);
     return NextResponse.json(
-      { error: err.message },
-      { status: err.statusCode || 500 },
+      { error: "Could not start checkout. Please try again." },
+      { status: 503 },
     );
   }
 }

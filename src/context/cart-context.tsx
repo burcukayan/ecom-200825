@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 
 export type CartItem = {
   id: string;
@@ -8,22 +15,73 @@ export type CartItem = {
   price: number;
   currency: string;
   imageUrl: string;
-  stripePriceId: string;
   quantity: number;
 };
 
+type AddToCartResult = { ok: true } | { ok: false; reason: string };
+
 type CartContextType = {
   cart: CartItem[];
-  addToCart: (item: Omit<CartItem, "quantity">) => void;
+  isHydrated: boolean;
+  addToCart: (item: Omit<CartItem, "quantity">) => AddToCartResult;
   removeFromCart: (id: string) => void;
   increaseQuantity: (id: string) => void;
   decreaseQuantity: (id: string) => void;
   clearCart: () => void;
   totalItems: number;
   totalPrice: number;
+  currency: string | null;
 };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+
+const CART_EVENT = "cart-change";
+const MAX_QUANTITY = 20;
+const GUEST_STORAGE_KEY = "cart_guest";
+
+function subscribe(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(CART_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(CART_EVENT, callback);
+  };
+}
+
+function parseCart(raw: string | null): CartItem[] {
+  if (!raw) return [];
+  try {
+    const value = JSON.parse(raw);
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function mergeCarts(
+  userCart: CartItem[],
+  guestCart: CartItem[],
+): CartItem[] | null {
+  const currency = userCart[0]?.currency ?? guestCart[0]?.currency;
+  if (guestCart.some((item) => item.currency !== currency)) return null;
+
+  const merged = userCart.map((item) => ({ ...item }));
+  for (const guestItem of guestCart) {
+    const existing = merged.find((item) => item.id === guestItem.id);
+    if (existing) {
+      existing.quantity = Math.min(
+        existing.quantity + guestItem.quantity,
+        MAX_QUANTITY,
+      );
+    } else {
+      merged.push({
+        ...guestItem,
+        quantity: Math.min(guestItem.quantity, MAX_QUANTITY),
+      });
+    }
+  }
+  return merged;
+}
 
 export function CartProvider({
   children,
@@ -32,75 +90,107 @@ export function CartProvider({
   children: React.ReactNode;
   userId?: string;
 }) {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [isMounted, setIsMounted] = useState(false);
-
   const storageKey = `cart_${userId}`;
 
-  useEffect(() => {
-    setIsMounted(true);
-    const savedCart = localStorage.getItem(storageKey);
-    if (savedCart) {
-      setCart(JSON.parse(savedCart));
-    } else {
-      setCart([]);
-    }
-  }, [storageKey]);
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => localStorage.getItem(storageKey) ?? "[]",
+    () => null,
+  );
+  const isHydrated = raw !== null;
+  const cart = useMemo(() => parseCart(raw), [raw]);
 
   useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem(storageKey, JSON.stringify(cart));
-    }
-  }, [cart, isMounted, storageKey]);
+    if (userId === "guest") return;
 
-  const addToCart = (item: Omit<CartItem, "quantity">) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.id === item.id);
-      if (existing) {
-        return prev.map((i) =>
-          i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i,
-        );
-      }
-      return [...prev, { ...item, quantity: 1 }];
-    });
-  };
+    const guestCart = parseCart(localStorage.getItem(GUEST_STORAGE_KEY));
+    if (guestCart.length === 0) return;
 
-  const removeFromCart = (id: string) => {
-    setCart((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const increaseQuantity = (id: string) => {
-    setCart((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + 1 } : item,
-      ),
+    const merged = mergeCarts(
+      parseCart(localStorage.getItem(storageKey)),
+      guestCart,
     );
-  };
+    if (!merged) return;
 
-  const decreaseQuantity = (id: string) => {
-    setCart((prev) =>
-      prev.map((item) =>
-        item.id === id && item.quantity > 1
-          ? { ...item, quantity: item.quantity - 1 }
-          : item,
-      ),
-    );
-  };
+    localStorage.setItem(storageKey, JSON.stringify(merged));
+    localStorage.removeItem(GUEST_STORAGE_KEY);
+    window.dispatchEvent(new Event(CART_EVENT));
+  }, [userId, storageKey]);
 
-  const clearCart = () => setCart([]);
-
-  const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
-  const totalPrice = cart.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0,
+  const write = useCallback(
+    (updater: (prev: CartItem[]) => CartItem[]) => {
+      const next = updater(parseCart(localStorage.getItem(storageKey)));
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      window.dispatchEvent(new Event(CART_EVENT));
+    },
+    [storageKey],
   );
 
-  if (!isMounted) return null;
+  const addToCart = useCallback(
+    (item: Omit<CartItem, "quantity">): AddToCartResult => {
+      const current = parseCart(localStorage.getItem(storageKey));
+      if (current.length > 0 && current[0].currency !== item.currency) {
+        return {
+          ok: false,
+          reason: `Your cart uses ${current[0].currency}. Complete or clear it first.`,
+        };
+      }
+      write((prev) => {
+        const existing = prev.find((i) => i.id === item.id);
+        if (existing) {
+          return prev.map((i) =>
+            i.id === item.id
+              ? { ...i, quantity: Math.min(i.quantity + 1, MAX_QUANTITY) }
+              : i,
+          );
+        }
+        return [...prev, { ...item, quantity: 1 }];
+      });
+      return { ok: true };
+    },
+    [storageKey, write],
+  );
+
+  const removeFromCart = useCallback(
+    (id: string) => write((prev) => prev.filter((i) => i.id !== id)),
+    [write],
+  );
+
+  const increaseQuantity = useCallback(
+    (id: string) =>
+      write((prev) =>
+        prev.map((i) =>
+          i.id === id
+            ? { ...i, quantity: Math.min(i.quantity + 1, MAX_QUANTITY) }
+            : i,
+        ),
+      ),
+    [write],
+  );
+
+  const decreaseQuantity = useCallback(
+    (id: string) =>
+      write((prev) =>
+        prev.map((i) =>
+          i.id === id && i.quantity > 1
+            ? { ...i, quantity: i.quantity - 1 }
+            : i,
+        ),
+      ),
+    [write],
+  );
+
+  const clearCart = useCallback(() => write(() => []), [write]);
+
+  const totalItems = cart.reduce((t, i) => t + i.quantity, 0);
+  const totalPrice = cart.reduce((t, i) => t + i.price * i.quantity, 0);
+  const currency = cart[0]?.currency ?? null;
 
   return (
     <CartContext.Provider
       value={{
         cart,
+        isHydrated,
         addToCart,
         removeFromCart,
         increaseQuantity,
@@ -108,6 +198,7 @@ export function CartProvider({
         clearCart,
         totalItems,
         totalPrice,
+        currency,
       }}
     >
       {children}
@@ -117,8 +208,7 @@ export function CartProvider({
 
 export function useCart() {
   const context = useContext(CartContext);
-  if (context === undefined) {
+  if (context === undefined)
     throw new Error("useCart must be used within a CartProvider");
-  }
   return context;
 }

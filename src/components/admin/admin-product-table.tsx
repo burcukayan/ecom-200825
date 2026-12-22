@@ -38,7 +38,7 @@ export async function AdminProductsTable() {
         <TableHeader>
           <TableRow>
             <TableHead className="w-16">Image</TableHead>
-            <TableHead>Name</TableHead>
+            <TableHead className="w-[min(28ch,28%)]">Name</TableHead>
             <TableHead>Category</TableHead>
             <TableHead>Price</TableHead>
             <TableHead>Stock</TableHead>
@@ -62,7 +62,11 @@ export async function AdminProductsTable() {
                   ) : null}
                 </div>
               </TableCell>
-              <TableCell className="font-medium">{product.name}</TableCell>
+              <TableCell>
+                <p className="max-w-[28ch] font-medium break-words whitespace-normal">
+                  {product.name}
+                </p>
+              </TableCell>
               <TableCell>
                 {formatCategoryLabel(product.category as ProductCategory)}
               </TableCell>
@@ -76,7 +80,7 @@ export async function AdminProductsTable() {
                 </Badge>
               </TableCell>
               <TableCell className="text-right">
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                   <Button asChild variant="outline" size="sm">
                     <Link href={`/admin/products/${product.id}/edit`}>
                       Edit
