@@ -9,6 +9,8 @@ import { ProductCategory } from "@/types/product";
 import { priceStringToCents } from "@/types/currency";
 
 const PRICE_PATTERN = /^\d+(\.\d{1,2})?$/;
+const STOCK_PATTERN = /^\d+$/;
+const MAX_STOCK = 2_147_483_647;
 
 export const productCategorySchema = z.nativeEnum(ProductCategory);
 
@@ -19,15 +21,25 @@ export const createProductFormSchema = z.object({
     .string()
     .trim()
     .min(1, "Price is required")
-    .regex(PRICE_PATTERN, "Enter a valid price (e.g. 19.99)"),
+    .regex(PRICE_PATTERN, "Enter a valid price (e.g. 19.99)")
+    .refine(
+      (value) => !PRICE_PATTERN.test(value) || priceStringToCents(value) > 0,
+      "Price must be greater than 0",
+    ),
   currency: currencySchema,
   category: productCategorySchema,
   stock: z
     .string()
     .trim()
     .min(1, "Stock is required")
-    .refine((value) => /^\d+$/.test(value), "Stock must be a whole number")
-    .refine((value) => Number(value) >= 0, "Stock cannot be negative"),
+    .refine(
+      (value) => STOCK_PATTERN.test(value),
+      "Stock must be a whole number",
+    )
+    .refine(
+      (value) => !STOCK_PATTERN.test(value) || Number(value) <= MAX_STOCK,
+      "Stock is too large",
+    ),
   isActive: z.boolean(),
 });
 

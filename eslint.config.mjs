@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "next-env.d.ts",
     "ecom-backend/**",
+    "coverage/**",
   ]),
 ]);
 
