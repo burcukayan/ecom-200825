@@ -25,6 +25,7 @@ import {
   PageDescription,
 } from "@/components/ui/typography";
 import { OrderStatusButton } from "./order-status-button";
+import { requireAdmin } from "@/lib/auth0";
 
 export const metadata = {
   title: "Orders",
@@ -62,6 +63,8 @@ type AdminOrdersPageProps = {
 export default async function AdminOrdersPage({
   searchParams,
 }: AdminOrdersPageProps) {
+  await requireAdmin();
+
   const { cursor: rawCursor } = await searchParams;
   const cursor =
     typeof rawCursor === "string" && isObjectId(rawCursor)
