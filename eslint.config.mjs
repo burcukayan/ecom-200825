@@ -11,7 +11,6 @@ const eslintConfig = defineConfig([
     "build/**",
     "coverage/**",
     "next-env.d.ts",
-    "ecom-backend/**",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",

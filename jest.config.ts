@@ -33,7 +33,7 @@ const config: Config = {
   coverageDirectory: "coverage",
 
   // An array of regexp pattern strings used to skip coverage collection
-    coveragePathIgnorePatterns: ["/node_modules/", "<rootDir>/ecom-backend/"],
+    coveragePathIgnorePatterns: ["/node_modules/"],
 
   // Indicates which provider should be used to instrument code for coverage
   coverageProvider: "v8",
@@ -100,7 +100,7 @@ const config: Config = {
   },
 
   // An array of regexp pattern strings, matched against all module paths before considered 'visible' to the module loader
-     modulePathIgnorePatterns: ["<rootDir>/ecom-backend/", "<rootDir>/.next/"],
+     modulePathIgnorePatterns: ["<rootDir>/.next/"],
 
   // Activates notifications for test results
   // notify: false,
@@ -171,7 +171,6 @@ const config: Config = {
      testPathIgnorePatterns: [
     "/node_modules/",
     "<rootDir>/.next/",
-    "<rootDir>/ecom-backend/",
     "<rootDir>/e2e/"
   ],
 

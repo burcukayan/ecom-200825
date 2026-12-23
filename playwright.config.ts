@@ -40,7 +40,7 @@ export default defineConfig({
     },
     {
       command: "npm run dev",
-      cwd: "./ecom-backend",
+      cwd: process.env.BACKEND_DIR ?? "../ecom-200825-backend",
       port: 8000,
       reuseExistingServer: true,
       timeout: 120_000,
