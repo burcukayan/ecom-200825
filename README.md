@@ -6,18 +6,20 @@ A full-stack ecommerce application. This repository contains the Next.js storefr
 
 Tech Stack
 
-Area	       Technology
-Frontend	    Next.js 16 (App Router), React, TypeScript, Tailwind CSS, shadcn/ui
-Backend	      Express, TypeScript, Zod, Pino, Jest (separate repository)
-Database	    MongoDB Atlas with Prisma
-Auth	        Auth0 (@auth0/nextjs-auth0 in the frontend, JWT validation in the backend)
-Payments	    Stripe Checkout and webhooks
-Emails	      Resend
-Images	      Vercel Blob
-Testing	      Jest, React Testing Library, Playwright
-Hosting	      Vercel (frontend), Render (backend)
+| Area     | Technology                                                                 
+|----------|----------------------------------------------------------------------------
+| Frontend | Next.js 16 (App Router), React, TypeScript, Tailwind CSS, shadcn/ui        
+| Backend  | Express, TypeScript, Zod, Pino, Jest (separate repository)                 
+| Database | MongoDB Atlas with Prisma                                                  
+| Auth     | Auth0 (@auth0/nextjs-auth0 in the frontend, JWT validation in the backend) 
+| Payments | Stripe Checkout and webhooks                                               
+| Emails   | Resend                                                                     
+| Images   | Vercel Blob                                                                
+| Testing  | Jest, React Testing Library, Playwright                                    
+| Hosting  | Vercel (frontend), Render (backend)                                        
 
 Project Structure
+
 .
 ├── src/            # Next.js app (storefront, cart, profile, admin panel)
 ├── prisma/         # Prisma schema used by the frontend
@@ -35,19 +37,17 @@ Admins manage products (synced to Stripe) and orders (status, shipping, refunds)
 Database Schema
 
 The frontend and the backend use the same MongoDB database, and each has its own Prisma schema:
-prisma/schema.prisma in the backend repository: the source of truth
-prisma/schema.prisma in this repository: a copy used by the frontend
+- prisma/schema.prisma in the backend repository: the source of truth
+- prisma/schema.prisma in this repository: a copy used by the frontend
 When you change the schema, change the backend schema first, copy the models to the frontend schema (everything except the generator block), then run npm run db:push in the backend.
 
 Prerequisites
 
-Node.js 20 or newer
-A MongoDB Atlas cluster (transactions require a replica set, which Atlas provides)
-Accounts for Auth0, Stripe (test mode), Resend and Vercel Blob
-Stripe CLI for local webhooks
-The backend repository cloned next to this one:
-text
-
+- Node.js 20 or newer
+- A MongoDB Atlas cluster (transactions require a replica set, which Atlas provides)
+- Accounts for Auth0, Stripe (test mode), Resend and Vercel Blob
+- Stripe CLI for local webhooks
+- The backend repository cloned next to this one:
 
 e commerce/
 ├── ecom-200825/          # this repository
@@ -56,20 +56,22 @@ e commerce/
 Environment Variables
 
 Copy the example and fill in your own values:
-cp .env.example .env
 
-Variable	            Description
-AUTH0_DOMAIN	         Auth0 tenant domain, e.g. your-tenant.eu.auth0.com
-AUTH0_CLIENT_ID	       Client ID of the Auth0 Regular Web Application
-AUTH0_CLIENT_SECRET	   Client secret of the Auth0 application
-AUTH0_SECRET	         Random secret for encrypting the session cookie (openssl rand -hex 32)
-APP_BASE_URL	         Frontend URL, http://localhost:3000 locally
-AUTH0_AUDIENCE	       Identifier of the Auth0 API (must match the backend)
-AUTH0_NAMESPACE	       Namespace of the custom roles claim, with a trailing / (must match the Auth0 Action)
-BACKEND_URL	           Backend URL, http://localhost:8000 locally
-DATABASE_URL	         MongoDB connection string
-BLOB_READ_WRITE_TOKEN	 Vercel Blob token for product images
-STRIPE_SECRET_KEY	     Stripe secret key (sk_test_...), used to sync products to Stripe
+```cp .env.example .env```
+
+| Variable              | Description                                                                          
+|-----------------------|--------------------------------------------------------------------------------------
+| AUTH0_DOMAIN          | Auth0 tenant domain, e.g. your-tenant.eu.auth0.com                                   
+| AUTH0_CLIENT_ID       | Client ID of the Auth0 Regular Web Application                                       
+| AUTH0_CLIENT_SECRET   | Client secret of the Auth0 application                                               
+| AUTH0_SECRET          | Random secret for encrypting the session cookie (openssl rand -hex 32)               
+| APP_BASE_URL          | Frontend URL, http://localhost:3000 locally                                          
+| AUTH0_AUDIENCE        | Identifier of the Auth0 API (must match the backend)                                 
+| AUTH0_NAMESPACE       | Namespace of the custom roles claim, with a trailing / (must match the Auth0 Action) 
+| BACKEND_URL           | Backend URL, http://localhost:8000 locally                                           
+| DATABASE_URL          | MongoDB connection string                                                            
+| BLOB_READ_WRITE_TOKEN | Vercel Blob token for product images                                                 
+| STRIPE_SECRET_KEY     | Stripe secret key (sk_test_...), used to sync products to Stripe                     
 
 
 The backend variables are documented in the backend README.
@@ -84,13 +86,14 @@ Auth0 Setup
 3) Create a role named admin under User Management > Roles.
 4) Add a Post Login Action that copies the user's roles into the ID and access tokens, then add it to the Login flow:
 
-js
+```js
 exports.onExecutePostLogin = async (event, api) => {
   const namespace = "https://your-namespace.com/"; // same as AUTH0_NAMESPACE
   const roles = event.authorization?.roles ?? [];
   api.idToken.setCustomClaim(`${namespace}roles`, roles);
   api.accessToken.setCustomClaim(`${namespace}roles`, roles);
 };
+```
 
 Making a User Admin
 
@@ -104,14 +107,16 @@ Local Development
 1) Set up and start the backend by following the backend README. Keep npm run dev and npm run stripe:listen running there.
 2) Install the frontend dependencies and generate the Prisma client:
 
-bash
+```bash
 npm install
 npx prisma generate
+```
 
 3) Start the frontend:
-bash
-npm run dev
 
+```bash
+npm run dev
+```
 4) Open http://localhost:3000.
 
 Adding Products
@@ -125,8 +130,9 @@ Use the Stripe test card 4242 4242 4242 4242 with any future expiry date and any
 Testing
 Unit tests
 
-bash
+```bash
 npm test
+```
 
 End-to-end tests
 The Playwright tests log in with two Auth0 test accounts: one with the admin role and one without. Create a .env.e2e file in the root folder:
@@ -137,21 +143,25 @@ E2E_USER_EMAIL=...
 E2E_USER_PASSWORD=...
 
 Both accounts need at least one order. Place one test order with each account before the first run.
+
+```bash
 npm run test:e2e
+```
 
 Playwright starts the frontend and the backend if they are not already running. It looks for the backend in ../ecom-200825-backend; set BACKEND_DIR in .env.e2e if it is somewhere else. To run the tests against another URL, set E2E_BASE_URL.
 
 Scripts
 
-Command	                Description
-npm run dev	             Start the development server
-npm run build	           Generate the Prisma client and build for production
-npm run start	           Start the production build
-npm run lint	           Run ESLint
-npm test	               Run the Jest unit tests
-npm run test:watch	     Run the Jest tests in watch mode
-npm run test:e2e	       Run the Playwright end-to-end tests
-npm run test:e2e:ui	     Open the Playwright UI
+| Command             | Description                                         
+|---------------------|-----------------------------------------------------
+| npm run dev         | Start the development server                        
+| npm run build       | Generate the Prisma client and build for production 
+| npm run start       | Start the production build                          
+| npm run lint        | Run ESLint                                          
+| npm test            | Run the Jest unit tests                             
+| npm run test:watch  | Run the Jest tests in watch mode                    
+| npm run test:e2e    | Run the Playwright end-to-end tests                 
+| npm run test:e2e:ui | Open the Playwright UI                              
 
 
 Deployment
