@@ -142,10 +142,13 @@ npm test
 End-to-end tests
 The Playwright tests log in with two Auth0 test accounts: one with the admin role and one without. Create a .env.e2e file in the root folder:
 
+```text
+
 E2E_ADMIN_EMAIL=...
 E2E_ADMIN_PASSWORD=...
 E2E_USER_EMAIL=...
 E2E_USER_PASSWORD=...
+```
 
 Both accounts need at least one order. Place one test order with each account before the first run.
 
