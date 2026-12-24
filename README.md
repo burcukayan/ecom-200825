@@ -20,12 +20,14 @@ Tech Stack
 
 Project Structure
 
+```text
 .
 ├── src/            # Next.js app (storefront, cart, profile, admin panel)
 ├── prisma/         # Prisma schema used by the frontend
 ├── e2e/            # Playwright end-to-end tests
 ├── public/
 └── README.md
+```
 
 How It Works
 
@@ -49,9 +51,12 @@ Prerequisites
 - Stripe CLI for local webhooks
 - The backend repository cloned next to this one:
 
+```text
+
 e commerce/
 ├── ecom-200825/          # this repository
 └── ecom-200825-backend/  # the API
+```
 
 Environment Variables
 
